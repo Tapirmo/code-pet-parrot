@@ -1,15 +1,18 @@
-import { useEffect, useRef } from 'react';
-import type { Background } from '../../src/shared/messages';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import type { Background, PetState, Speech } from '../../src/shared/messages';
 import { BirdBehavior } from '../pixel/behavior';
 import { PALETTE } from '../pixel/parts';
 import { drawPose, FOOT, FRAME_SIZE, type PoseName } from '../pixel/poses';
-import { createRoom, drawRoom, MIN_ROOM_WIDTH, ROOM_HEIGHT } from '../pixel/room';
+import { createRoom, drawRoom, drawZzz, MIN_ROOM_WIDTH, ROOM_HEIGHT } from '../pixel/room';
 import { drawScenery } from '../pixel/scenery';
 import { SpeechBubble } from './SpeechBubble';
 
 /** Approximate size of one art pixel in CSS pixels. */
 const PIXEL_SIZE = 2;
-const BUBBLE_MARGIN = 34;
+/** Space between a bubble and the edge of the room, in CSS pixels. */
+const BUBBLE_MARGIN = 4;
+/** Keeps the tail away from the round corners of the bubble. */
+const TAIL_MARGIN = 14;
 
 function createCanvas(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
 	const canvas = document.createElement('canvas');
@@ -43,16 +46,22 @@ function getPoseImage(name: PoseName): HTMLCanvasElement {
 interface PetRoomProps {
 	background: Background;
 	night: boolean;
-	speech: string | null;
+	reduceMotion: boolean;
+	/** null until the extension has reported it. */
+	pet: PetState | null;
+	speech: Speech | null;
 	onPetClick: () => void;
+	onStart: () => void;
 }
 
-export function PetRoom({ background, night, speech, onPetClick }: PetRoomProps) {
+export function PetRoom({ background, night, reduceMotion, pet: petState, speech, onPetClick, onStart }: PetRoomProps) {
 	const roomRef = useRef<HTMLDivElement>(null);
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const petRef = useRef<HTMLButtonElement>(null);
 	const bubbleRef = useRef<HTMLDivElement>(null);
-	const greetRef = useRef<() => void>(() => {});
+	const setStateRef = useRef<(state: PetState['name']) => void>(() => {});
+	const setReduceMotionRef = useRef<(reduceMotion: boolean) => void>(() => {});
+	const placeBubbleRef = useRef<() => void>(() => {});
 
 	const setSceneryRef = useRef<(background: Background, night: boolean) => void>(() => {});
 
@@ -67,13 +76,30 @@ export function PetRoom({ background, night, speech, onPetClick }: PetRoomProps)
 			return;
 		}
 
-		const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 		let room = createRoom(MIN_ROOM_WIDTH);
 		let scenery: { background: Background; night: boolean } = { background: 'none', night: false };
 		let backdrop = createCanvas(1, 1)[0];
 		let scale = PIXEL_SIZE;
 		let timer: ReturnType<typeof setTimeout> | undefined;
-		const bird = new BirdBehavior(room, motionQuery.matches);
+		const bird = new BirdBehavior(room, false);
+
+		const placeBubble = () => {
+			const box = bubble.querySelector<HTMLElement>('.bubble');
+			if (!box) {
+				return;
+			}
+			const { offsetWidth: width, offsetHeight: height } = box;
+			const petX = bird.x * scale;
+			const limit = BUBBLE_MARGIN + width / 2;
+			const x = Math.min(container.clientWidth - limit, Math.max(limit, petX));
+			const above = (Math.round(bird.y) - 40) * scale;
+			// A bubble with a button is too tall to fit over the high perch, so it hangs below the bird instead.
+			const below = box.classList.contains('with-button') && above < height + BUBBLE_MARGIN;
+			const y = below ? (Math.round(bird.y) + 10) * scale + height : Math.max(height + BUBBLE_MARGIN, above);
+			box.classList.toggle('below', below);
+			box.style.setProperty('--tail', `${Math.min(width - TAIL_MARGIN, Math.max(TAIL_MARGIN, petX - x + width / 2))}px`);
+			bubble.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+		};
 
 		const draw = () => {
 			const x = Math.round(bird.x);
@@ -83,13 +109,15 @@ export function PetRoom({ background, night, speech, onPetClick }: PetRoomProps)
 			context.save();
 			context.translate(x, y);
 			context.scale(bird.facing, 1);
+			context.globalAlpha = bird.opacity;
 			context.drawImage(getPoseImage(bird.pose), -FOOT.x, -FOOT.y);
 			context.restore();
+			if (bird.snore !== null) {
+				drawZzz(context, scenery.night ? '#d5dcf5' : '#5f6678', Math.min(x + 4, canvas.width - 16), y - 38, bird.snore);
+			}
 
 			pet.style.transform = `translate(${(x - 16) * scale}px, ${(y - 32) * scale}px)`;
-			const canvasWidth = canvas.width * scale;
-			const bubbleX = Math.min(canvasWidth - BUBBLE_MARGIN, Math.max(BUBBLE_MARGIN, x * scale));
-			bubble.style.transform = `translate(${bubbleX}px, ${Math.max(28, (y - 40) * scale)}px)`;
+			placeBubble();
 		};
 
 		const paintBackdrop = () => {
@@ -130,14 +158,15 @@ export function PetRoom({ background, night, speech, onPetClick }: PetRoomProps)
 			run();
 		};
 
-		const onMotionChange = () => {
-			bird.setReduceMotion(motionQuery.matches);
+		setReduceMotionRef.current = (nextReduceMotion) => {
+			bird.setReduceMotion(nextReduceMotion);
 			run();
 		};
-		greetRef.current = () => {
-			bird.greet();
+		setStateRef.current = (state) => {
+			bird.setState(state);
 			run();
 		};
+		placeBubbleRef.current = placeBubble;
 
 		setSceneryRef.current = (nextBackground, nextNight) => {
 			scenery = { background: nextBackground, night: nextNight };
@@ -147,20 +176,28 @@ export function PetRoom({ background, night, speech, onPetClick }: PetRoomProps)
 
 		const observer = new ResizeObserver(resize);
 		observer.observe(container);
-		motionQuery.addEventListener('change', onMotionChange);
 		document.addEventListener('visibilitychange', run);
 		resize();
 
 		return () => {
 			clearTimeout(timer);
 			observer.disconnect();
-			motionQuery.removeEventListener('change', onMotionChange);
 			document.removeEventListener('visibilitychange', run);
 		};
 	}, []);
 
-	// Declared after the setup effect, so that the first call already reaches the canvas.
+	// Declared after the setup effect, so that the first calls already reach the canvas.
 	useEffect(() => setSceneryRef.current(background, night), [background, night]);
+	useEffect(() => setReduceMotionRef.current(reduceMotion), [reduceMotion]);
+	const stateName = petState?.name;
+	const stateId = petState?.id;
+	useEffect(() => {
+		if (stateName) {
+			setStateRef.current(stateName);
+		}
+	}, [stateName, stateId]);
+	// Before painting, so that a new bubble never flashes in the wrong place.
+	useLayoutEffect(() => placeBubbleRef.current(), [speech?.id]);
 
 	return (
 		<div className="pet-room" ref={roomRef}>
@@ -170,13 +207,10 @@ export function PetRoom({ background, night, speech, onPetClick }: PetRoomProps)
 				className="pet"
 				ref={petRef}
 				aria-label="玄鳳鸚鵡"
-				onClick={() => {
-					greetRef.current();
-					onPetClick();
-				}}
+				onClick={onPetClick}
 			/>
 			<div className="bubble-anchor" ref={bubbleRef}>
-				<SpeechBubble text={speech} />
+				<SpeechBubble speech={speech} onStart={onStart} />
 			</div>
 		</div>
 	);

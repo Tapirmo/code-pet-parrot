@@ -1,6 +1,8 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
-import { readSettings, selectNextBackground } from '../settings';
+import { readCoreSettings, readViewSettings, selectNextBackground } from '../settings';
+import type { AppState } from '../shared/messages';
+import { describeTimer } from '../statusBar';
 import { PetViewProvider, renderHtml } from '../webview/PetViewProvider';
 
 suite('Code Pet', () => {
@@ -30,11 +32,11 @@ suite('Code Pet', () => {
 		try {
 			// The test profile is reused, so an aborted run may have left a value behind.
 			await set(undefined);
-			assert.strictEqual(readSettings().background, 'home');
+			assert.strictEqual(readViewSettings().background, 'home');
 			await set('forest');
-			assert.strictEqual(readSettings().background, 'forest');
+			assert.strictEqual(readViewSettings().background, 'forest');
 			await set('not-a-background');
-			assert.strictEqual(readSettings().background, 'home');
+			assert.strictEqual(readViewSettings().background, 'home');
 		} finally {
 			await set(undefined);
 		}
@@ -49,7 +51,7 @@ suite('Code Pet', () => {
 			const seen: string[] = [];
 			for (let i = 0; i < 3; i++) {
 				await selectNextBackground();
-				seen.push(readSettings().background);
+				seen.push(readViewSettings().background);
 			}
 			assert.deepStrictEqual(seen, ['forest', 'none', 'home']);
 		} finally {
@@ -57,12 +59,59 @@ suite('Code Pet', () => {
 		}
 	});
 
-	test('webview receives the settings when it reports ready', () => {
+	test('every command in package.json exists, the development one only in development', async () => {
+		const extension = vscode.extensions.all.find((e) => e.packageJSON.name === 'code-pet-parrot');
+		assert.ok(extension);
+		await extension.activate();
+		const declared: string[] = extension.packageJSON.contributes.commands.map((c: { command: string }) => c.command);
+		const registered = await vscode.commands.getCommands(true);
+		assert.deepStrictEqual(declared.filter((command) => !registered.includes(command)), ['codePet.toggleFastTime']);
+	});
+
+	test('defaults in package.json match the ones in the code, and unusable numbers are ignored', async function () {
+		this.timeout(20_000);
+		const defaults = {
+			focusMinutes: 25, shortBreakMinutes: 5, longBreakMinutes: 15, longBreakInterval: 4, idleThresholdMinutes: 5,
+		};
+		const set = (value: unknown) => vscode.workspace.getConfiguration('codePet')
+			.update('pomodoro.focusMinutes', value, vscode.ConfigurationTarget.Global);
+		try {
+			await set(undefined);
+			assert.deepStrictEqual(readCoreSettings(), defaults);
+			await set(50);
+			assert.strictEqual(readCoreSettings().focusMinutes, 50);
+			for (const value of [0, -3, 'soon']) {
+				await set(value);
+				assert.strictEqual(readCoreSettings().focusMinutes, 25);
+			}
+		} finally {
+			await set(undefined);
+		}
+	});
+
+	test('status bar shows the time and what a click does', () => {
+		const remainingMs = 18 * 60_000 + 41_500;
+		const focus = describeTimer({ status: 'focus', phase: 'focus', remainingMs });
+		assert.strictEqual(focus.text, '🐦 18:42');
+		assert.strictEqual(focus.command, 'codePet.pausePomodoro');
+		assert.strictEqual(describeTimer({ status: 'stopped', phase: 'focus', remainingMs }).command, 'codePet.startPomodoro');
+	});
+
+	test('webview receives everything when it reports ready, and its messages reach the controller', () => {
+		const state: AppState = {
+			pet: { name: 'idle', id: 0 },
+			timer: { status: 'stopped', phase: 'focus', remainingMs: 1000 },
+			needs: { food: 100, water: 100 },
+			speech: null,
+		};
+		const calls: string[] = [];
 		const sent: unknown[] = [];
 		const ready = new vscode.EventEmitter<unknown>();
 		const disposed = new vscode.EventEmitter<void>();
 		const view = {
+			visible: true,
 			onDidDispose: disposed.event,
+			onDidChangeVisibility: new vscode.EventEmitter<void>().event,
 			webview: {
 				cspSource: 'test-source:',
 				asWebviewUri: (uri: vscode.Uri) => uri,
@@ -70,16 +119,27 @@ suite('Code Pet', () => {
 				postMessage: async (message: unknown) => sent.push(message) > 0,
 			},
 		} as unknown as vscode.WebviewView;
-		const provider = new PetViewProvider(vscode.Uri.file('/extension'));
+		const provider = new PetViewProvider(vscode.Uri.file('/extension'), {
+			state,
+			timerAction: (action) => calls.push(action),
+			petClicked: () => calls.push('click'),
+		});
 
 		provider.resolveWebviewView(view);
 		assert.deepStrictEqual(sent, []);
 		ready.fire({ type: 'ready' });
-		assert.deepStrictEqual(sent, [{ type: 'settings', background: 'home' }]);
+		assert.deepStrictEqual(sent, [
+			{ type: 'settings', background: 'home', reduceMotion: false },
+			{ type: 'state', ...state },
+		]);
+
+		ready.fire({ type: 'timerAction', action: 'skipBreak' });
+		ready.fire({ type: 'petClicked' });
+		assert.deepStrictEqual(calls, ['skipBreak', 'click']);
 
 		disposed.fire();
 		provider.sendSettings();
-		assert.strictEqual(sent.length, 1);
+		assert.strictEqual(sent.length, 2);
 	});
 
 	test('webview only runs scripts carrying a fresh nonce', () => {

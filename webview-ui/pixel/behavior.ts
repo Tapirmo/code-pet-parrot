@@ -1,3 +1,4 @@
+import type { PetStateName } from '../../src/shared/messages';
 import type { PoseName } from './poses';
 import { type Perch, type Room, RUNG_SPACING } from './room';
 
@@ -22,20 +23,31 @@ const CLIMB_CYCLE: { pose: PoseName; risen: number; ms: number }[] = [
 	{ pose: 'climbPullC', risen: RUNG_SPACING, ms: 180 },
 ];
 
+/** Boxes further away than this are reached by flying, because walking would take too long in a wide panel. */
+const MAX_WALK = 60;
+
 const REST_MIN_MS = 500;
 const REST_MAX_MS = 2200;
 
-/** Decides what the bird does from moment to moment. It knows nothing about the DOM. */
+/**
+ * Plays the state that the extension has chosen, and decides the details: which spot to preen, where to fly.
+ * It knows nothing about the DOM.
+ */
 export class BirdBehavior {
 	x: number;
 	y: number;
 	facing: 1 | -1 = 1;
 	pose: PoseName = 'stand';
+	/** Below 1 only while the bird fades from one place to another. */
+	opacity = 1;
+	/** Animation step of the "Zzz", or null while awake. */
+	snore: number | null = null;
 
+	private state: PetStateName = 'idle';
 	private perch: PerchName = 'low';
-	private airborne = false;
-	private climbing = false;
-	private greetAfterMoving = false;
+	/** Between two perches. The journey has to be finished before anything else can start. */
+	private travelling = false;
+	private celebrationPending = false;
 	private lastChoice = -1;
 	private action: Action;
 
@@ -72,12 +84,16 @@ export class BirdBehavior {
 		this.settle();
 	}
 
-	/** The owner clicked the bird. */
-	greet(): void {
-		if (this.airborne || this.climbing) {
-			this.greetAfterMoving = true;
-		} else {
-			this.action = this.celebrate();
+	/** Call this whenever a state is entered, also when it is the same state again. */
+	setState(state: PetStateName): void {
+		this.state = state;
+		// Going back to idle must not cancel a celebration that is waiting for the bird to land.
+		this.celebrationPending = state === 'happy' || (state === 'idle' && this.celebrationPending);
+		// Going idle needs no hurry: the current action notices it and comes to an end.
+		if (state !== 'idle' && !this.travelling) {
+			this.y = this.currentPerch.y;
+			this.snore = null;
+			this.action = this.chooseNext();
 		}
 	}
 
@@ -86,8 +102,9 @@ export class BirdBehavior {
 	}
 
 	private settle(): void {
-		this.airborne = false;
-		this.climbing = false;
+		this.travelling = false;
+		this.opacity = 1;
+		this.snore = null;
 		const { minX, maxX, y } = this.currentPerch;
 		this.x = Math.min(maxX, Math.max(minX, this.x));
 		this.y = y;
@@ -95,10 +112,22 @@ export class BirdBehavior {
 	}
 
 	private chooseNext(): Action {
-		if (this.greetAfterMoving) {
-			this.greetAfterMoving = false;
+		if (this.celebrationPending) {
+			this.celebrationPending = false;
 			return this.celebrate();
 		}
+		switch (this.state) {
+			case 'happy': return this.show('happy', 300);
+			case 'eating': return this.eat();
+			case 'drinking': return this.drink();
+			case 'flying': return this.flyAround();
+			case 'preening': return this.preen();
+			case 'sleeping': return this.sleep();
+			case 'idle': return this.idle();
+		}
+	}
+
+	private idle(): Action {
 		const calm: [number, () => Action][] = [
 			[3, () => this.lookAround()],
 			[4, () => this.preen()],
@@ -111,7 +140,7 @@ export class BirdBehavior {
 			[2, () => this.shake()],
 			[5, () => this.wander()],
 			[3, () => this.climb()],
-			[3, () => this.fly()],
+			[3, () => this.fly(this.times(2, 4))],
 		];
 		const choices = this.reduceMotion ? calm : [...calm, ...lively];
 
@@ -242,7 +271,7 @@ export class BirdBehavior {
 		this.facing = 1;
 		yield* this.show(destination === 'high' ? 'alert' : 'lookDown', 450);
 
-		this.climbing = true;
+		this.travelling = true;
 		const goalY = this.room[destination].y;
 		const goingUp = goalY < this.y;
 		const cycle = goingUp ? CLIMB_CYCLE : [...CLIMB_CYCLE].reverse();
@@ -254,28 +283,112 @@ export class BirdBehavior {
 			}
 		}
 		this.perch = destination;
-		this.climbing = false;
+		this.travelling = false;
 	}
 
-	private *fly(): Action {
+	private *fly(crossings: number): Action {
+		const destination: PerchName = this.random() < 0.5 ? 'low' : 'high';
+		const { minX, maxX } = this.room[destination];
+		yield* this.flyTo(destination, this.between(minX, maxX), () => this.state === 'idle' && crossings-- > 0);
+	}
+
+	/** Crosses the room for as long as `keepCrossing` says so, then lands. */
+	private *flyTo(destination: PerchName, x: number, keepCrossing: () => boolean): Action {
 		yield* this.show('alert', 300);
 		yield* this.show('crouch', 180);
-		this.airborne = true;
+		this.travelling = true;
 
 		const { width } = this.room;
-		for (let i = this.times(2, 4); i > 0; i--) {
+		while (keepCrossing()) {
 			const farSide = this.x < width / 2 ? this.between(width * 0.65, width - 24) : this.between(24, width * 0.35);
 			yield* this.glideTo(farSide, this.between(44, 84));
 		}
-		const destination: PerchName = this.random() < 0.5 ? 'low' : 'high';
 		const perch = this.room[destination];
-		yield* this.glideTo(this.between(perch.minX, perch.maxX), perch.y);
+		yield* this.glideTo(x, perch.y);
 
 		this.perch = destination;
 		this.x = Math.round(this.x);
 		this.y = perch.y;
-		this.airborne = false;
+		this.travelling = false;
 		yield* this.show('crouch', 160);
+	}
+
+	/** The long flight at the beginning of a break. */
+	private *flyAround(): Action {
+		if (this.reduceMotion) {
+			const destination: PerchName = this.perch === 'low' ? 'high' : 'low';
+			const { minX, maxX } = this.room[destination];
+			yield* this.fadeTo(destination, this.between(minX, maxX));
+			yield* this.show('happy', 2500);
+			return;
+		}
+		const destination: PerchName = this.random() < 0.5 ? 'low' : 'high';
+		const { minX, maxX } = this.room[destination];
+		yield* this.flyTo(destination, this.between(minX, maxX), () => this.state === 'flying');
+	}
+
+	/** Stands in for walking and flying when motion is reduced. */
+	private *fadeTo(destination: PerchName, x: number): Action {
+		this.travelling = true;
+		for (const opacity of [0.75, 0.5, 0.25, 0]) {
+			this.opacity = opacity;
+			yield* this.show('stand', 70);
+		}
+		this.perch = destination;
+		this.x = Math.round(x);
+		this.y = this.currentPerch.y;
+		for (const opacity of [0.25, 0.5, 0.75, 1]) {
+			this.opacity = opacity;
+			yield* this.show('stand', 70);
+		}
+		this.travelling = false;
+	}
+
+	private *goToBox(x: number): Action {
+		if (this.reduceMotion) {
+			if (this.perch !== 'low' || this.x !== x) {
+				yield* this.fadeTo('low', x);
+			}
+		} else if (this.perch === 'high' || Math.abs(x - this.x) > MAX_WALK) {
+			yield* this.flyTo('low', x, () => false);
+		} else {
+			yield* this.walkTo(x);
+		}
+		this.facing = x < this.room.width / 2 ? -1 : 1;
+	}
+
+	private *eat(): Action {
+		yield* this.goToBox(this.room.foodX);
+		// At least once, even when the way to the box took all the time.
+		do {
+			yield* this.show('eatLook', this.between(200, 400));
+			yield* this.alternate('eatPeck', 'eatLook', this.times(3, 5), 130);
+			yield* this.alternate('eatChew', 'stand', this.times(2, 4), 150);
+		} while (this.state === 'eating');
+		yield* this.rest();
+	}
+
+	private *drink(): Action {
+		yield* this.goToBox(this.room.waterX);
+		do {
+			yield* this.show('eatLook', 250);
+			yield* this.show('drinkDip', this.between(500, 800));
+			// Birds have to raise their heads to swallow.
+			yield* this.show('drinkSwallow', this.between(700, 1000));
+			yield* this.show('stand', 300);
+		} while (this.state === 'drinking');
+		yield* this.rest();
+	}
+
+	private *sleep(): Action {
+		yield* this.yawn();
+		for (let step = 0; this.state === 'sleeping'; step++) {
+			this.snore = this.reduceMotion ? 3 : step;
+			yield* this.show(this.reduceMotion || step % 4 < 2 ? 'sleepIn' : 'sleepOut', 800);
+		}
+		this.snore = null;
+		yield* this.show('blink', 300);
+		yield* this.stretch();
 	}
 
 	private *glideTo(targetX: number, targetY: number): Action {

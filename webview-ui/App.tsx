@@ -1,24 +1,25 @@
 import { useEffect, useState } from 'react';
-import type { Background, ToWebview } from '../src/shared/messages';
+import type { AppState, TimerAction, ToWebview, ViewSettings } from '../src/shared/messages';
 import { BackgroundButton } from './components/BackgroundButton';
+import { NeedsBar } from './components/NeedsBar';
 import { PetRoom } from './components/PetRoom';
+import { TimerDisplay } from './components/TimerDisplay';
 import { useNightTheme } from './useNightTheme';
+import { useReducedMotion } from './useReducedMotion';
 import { vscode } from './vscode';
 
-const CHIRP_DURATION_MS = 1500;
-
+/** Shows what the extension reports. All decisions about time and state are made there. */
 export function App() {
-	// Counts clicks so that clicking again while the bubble is open restarts its timer.
-	const [chirpId, setChirpId] = useState(0);
-	const [chirping, setChirping] = useState(false);
-
-	const [background, setBackground] = useState<Background>('none');
+	const [settings, setSettings] = useState<ViewSettings>({ background: 'none', reduceMotion: false });
+	const [state, setState] = useState<AppState | null>(null);
 	const night = useNightTheme();
+	const reduceMotion = useReducedMotion() || settings.reduceMotion;
 
 	useEffect(() => {
 		const onMessage = ({ data }: MessageEvent<ToWebview>) => {
-			if (data.type === 'settings') {
-				setBackground(data.background);
+			switch (data.type) {
+				case 'settings': return setSettings(data);
+				case 'state': return setState(data);
 			}
 		};
 		window.addEventListener('message', onMessage);
@@ -26,27 +27,25 @@ export function App() {
 		return () => window.removeEventListener('message', onMessage);
 	}, []);
 
-	useEffect(() => {
-		if (chirpId === 0) {
-			return;
-		}
-		setChirping(true);
-		const timer = setTimeout(() => setChirping(false), CHIRP_DURATION_MS);
-		return () => clearTimeout(timer);
-	}, [chirpId]);
+	const sendTimerAction = (action: TimerAction) => vscode.postMessage({ type: 'timerAction', action });
 
 	return (
-		<main className="pet-view">
+		<main className={reduceMotion ? 'pet-view reduce-motion' : 'pet-view'}>
 			<PetRoom
-				background={background}
+				background={settings.background}
 				night={night}
-				speech={chirping ? '啾！' : null}
-				onPetClick={() => setChirpId((id) => id + 1)}
+				reduceMotion={reduceMotion}
+				pet={state?.pet ?? null}
+				speech={state?.speech ?? null}
+				onPetClick={() => vscode.postMessage({ type: 'petClicked' })}
+				onStart={() => sendTimerAction('start')}
 			/>
 			<BackgroundButton
-				background={background}
+				background={settings.background}
 				onClick={() => vscode.postMessage({ type: 'nextBackground' })}
 			/>
+			{state && <TimerDisplay timer={state.timer} onAction={sendTimerAction} />}
+			{state && <NeedsBar needs={state.needs} />}
 		</main>
 	);
 }

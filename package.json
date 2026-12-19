@@ -9,7 +9,9 @@
   "categories": [
     "Other"
   ],
-  "activationEvents": [],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "main": "./dist/extension.js",
   "contributes": {
     "views": {
@@ -24,6 +26,41 @@
     "configuration": {
       "title": "Code Pet",
       "properties": {
+        "codePet.pomodoro.focusMinutes": {
+          "type": "number",
+          "default": 25,
+          "minimum": 1,
+          "maximum": 1440,
+          "description": "每次專注的分鐘數。"
+        },
+        "codePet.pomodoro.shortBreakMinutes": {
+          "type": "number",
+          "default": 5,
+          "minimum": 1,
+          "maximum": 1440,
+          "description": "短休息的分鐘數。"
+        },
+        "codePet.pomodoro.longBreakMinutes": {
+          "type": "number",
+          "default": 15,
+          "minimum": 1,
+          "maximum": 1440,
+          "description": "長休息的分鐘數。"
+        },
+        "codePet.pomodoro.longBreakInterval": {
+          "type": "integer",
+          "default": 4,
+          "minimum": 1,
+          "maximum": 1440,
+          "description": "每完成幾次專注後長休息一次。"
+        },
+        "codePet.idleThresholdMinutes": {
+          "type": "number",
+          "default": 5,
+          "minimum": 1,
+          "maximum": 1440,
+          "description": "超過幾分鐘沒有任何活動就視為閒置，鸚鵡會去睡覺。"
+        },
         "codePet.background": {
           "type": "string",
           "enum": [
@@ -38,8 +75,58 @@
           ],
           "default": "home",
           "description": "鸚鵡房間的背景。"
+        },
+        "codePet.reduceMotion": {
+          "type": "boolean",
+          "default": false,
+          "description": "減少動畫：用淡入淡出取代飛行與彈跳。系統開啟「減少動態效果」時也會自動套用。"
         }
       }
+    },
+    "commands": [
+      {
+        "command": "codePet.startPomodoro",
+        "title": "開始番茄鐘",
+        "category": "Code Pet"
+      },
+      {
+        "command": "codePet.pausePomodoro",
+        "title": "暫停或繼續番茄鐘",
+        "category": "Code Pet"
+      },
+      {
+        "command": "codePet.resetPomodoro",
+        "title": "重置番茄鐘",
+        "category": "Code Pet"
+      },
+      {
+        "command": "codePet.skipBreak",
+        "title": "跳過休息",
+        "category": "Code Pet"
+      },
+      {
+        "command": "codePet.showPet",
+        "title": "顯示鸚鵡",
+        "category": "Code Pet"
+      },
+      {
+        "command": "codePet.feedPet",
+        "title": "餵鸚鵡",
+        "category": "Code Pet"
+      },
+      {
+        "command": "codePet.toggleFastTime",
+        "title": "（開發用）切換時間加速：1 分鐘變成 1 秒",
+        "category": "Code Pet"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "codePet.toggleFastTime",
+          "when": "codePet.devMode"
+        }
+      ]
     }
   },
   "scripts": {

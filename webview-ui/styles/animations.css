@@ -88,12 +88,17 @@ body {
 	display: flex;
 	justify-content: center;
 	width: 0;
-	white-space: nowrap;
 }
 
 .bubble {
 	position: relative;
+	flex: none;
+	box-sizing: border-box;
+	width: max-content;
+	/* The panel without the body padding, the room border and a small margin */
+	max-width: calc(100vw - 26px);
 	padding: 4px 14px;
+	text-align: center;
 	border: 1px solid var(--vscode-editorHoverWidget-border);
 	border-radius: 14px;
 	background: var(--vscode-editorHoverWidget-background);
@@ -105,13 +110,114 @@ body {
 	content: '';
 	position: absolute;
 	bottom: -5px;
-	left: calc(50% - 4px);
+	left: calc(var(--tail, 50%) - 4px);
 	width: 8px;
 	height: 8px;
 	border: solid var(--vscode-editorHoverWidget-border);
 	border-width: 0 1px 1px 0;
 	background: inherit;
 	transform: rotate(45deg);
+}
+
+.bubble.below::after {
+	top: -5px;
+	bottom: auto;
+	border-width: 1px 0 0 1px;
+}
+
+.bubble .button {
+	display: block;
+	margin: 4px auto 2px;
+	pointer-events: auto;
+}
+
+/* Timer */
+
+.timer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	margin-top: 8px;
+}
+
+.timer-time {
+	margin-right: 6px;
+	font-size: 1.6em;
+	font-variant-numeric: tabular-nums;
+}
+
+.timer-phase {
+	color: var(--vscode-descriptionForeground);
+}
+
+.timer-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.button {
+	padding: 3px 10px;
+	border: 1px solid var(--vscode-button-border, transparent);
+	border-radius: 4px;
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+	font: inherit;
+	cursor: pointer;
+}
+
+.button:hover {
+	background: var(--vscode-button-hoverBackground);
+}
+
+.button.secondary {
+	background: var(--vscode-button-secondaryBackground);
+	color: var(--vscode-button-secondaryForeground);
+}
+
+.button.secondary:hover {
+	background: var(--vscode-button-secondaryHoverBackground);
+}
+
+.button:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: 1px;
+}
+
+/* Food and water */
+
+.needs {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	gap: 4px 8px;
+	margin-top: 8px;
+}
+
+.need-track {
+	height: 6px;
+	border: 1px solid var(--vscode-widget-border, var(--vscode-descriptionForeground));
+	background: var(--vscode-editor-background);
+}
+
+.need-level {
+	height: 100%;
+	transition: width 900ms linear;
+}
+
+.need {
+	display: contents;
+}
+
+/* The same colours as the boxes in the room */
+.need-level.food {
+	background: #e77f6c;
+}
+
+.need-level.water {
+	background: #5fb0e0;
 }
 
 @keyframes bubble-pop {
@@ -127,8 +233,10 @@ body {
 	}
 }
 
-@media (prefers-reduced-motion: reduce) {
-	.bubble {
-		animation-name: bubble-fade;
-	}
+.reduce-motion .bubble {
+	animation-name: bubble-fade;
+}
+
+.reduce-motion .need-level {
+	transition: none;
 }

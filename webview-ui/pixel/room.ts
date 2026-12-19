@@ -4,6 +4,9 @@ export interface Room {
 	ladderX: number;
 	low: Perch;
 	high: Perch;
+	/** Where the bird stands on the low perch to reach into a box. */
+	foodX: number;
+	waterX: number;
 }
 
 export interface Perch {
@@ -28,6 +31,8 @@ export function createRoom(width: number): Room {
 		ladderX,
 		low: { y: 96, left: 2, right: width - 2, minX: 28, maxX: width - 28 },
 		high: { y: 96 - 6 * RUNG_SPACING, left: Math.round(width * 0.4), right: width - 2, minX: Math.round(width * 0.4) + 6, maxX: width - 16 },
+		foodX: 25,
+		waterX: width - 25,
 	};
 }
 
@@ -64,6 +69,20 @@ export function drawRoom(context: CanvasRenderingContext2D, room: Room): void {
 	// Water box
 	drawBox(rect, room.width - 17, room.low.y, '#5fb0e0', '#b9e3f6', '#3d83b0');
 	rect('#e6f6fd', room.width - 14, room.low.y, 4, 1);
+}
+
+const Z_SHAPE = ['zzzz', '..z.', '.z..', 'zzzz'];
+
+/** Three letters that rise from the sleeping bird one after the other. `phase` counts animation steps. */
+export function drawZzz(context: CanvasRenderingContext2D, color: string, x: number, y: number, phase: number): void {
+	context.fillStyle = color;
+	for (let letter = 0; letter <= phase % 4 - 1; letter++) {
+		Z_SHAPE.forEach((row, rowIndex) => [...row].forEach((pixel, column) => {
+			if (pixel === 'z') {
+				context.fillRect(x + letter * 5 + column, y - letter * 6 + rowIndex, 1, 1);
+			}
+		}));
+	}
 }
 
 function drawBox(

@@ -15,33 +15,35 @@
 - 系統偏好 `prefers-reduced-motion` 開啟時，不走動、不飛行、不跳躍。
 - 專案名稱由 `code-pet-parot` 改為 `code-pet-parrot`。
 
-### 下一步：M2 番茄鐘與行為狀態
+### 已完成：M2 番茄鐘與行為狀態（等使用者驗收）
 
-- [ ] `src/core/`：`pomodoroTimer`、`petStateMachine`、`activityTracker`、`storage`，用可注入的時鐘，並附單元測試。
-- [ ] 重開 VS Code 後恢復進行中的番茄鐘。
-- [ ] 新姿勢：`eating`（走到飼料盒啄食）、`drinking`（走到水盒喝水）、`sleeping`（閉眼縮頭、飄出 Zzz）。
-- [ ] 把既有動作接上狀態：`flying`、`happy`、`preening` 的動畫已有，目前由 `webview-ui/pixel/behavior.ts` 隨機播放。extension 決定目前狀態，webview 只決定該狀態下的動作細節。
-- [ ] 擴充 `src/shared/messages.ts`：加入 `state`、`timerAction`、`petClicked`（目前只有 `settings`、`ready`、`nextBackground`）。
-- [ ] 狀態列計時、第 6 節的所有指令、webview 上的開始、暫停、重置按鈕。
-- [ ] 飼料與水的量條。
-- [ ] 第一次偵測到開發活動時，詢問是否開始番茄鐘。
-- [ ] 設定：`codePet.pomodoro.*`、`codePet.idleThresholdMinutes`、`codePet.reduceMotion`。
-- [ ] 只在開發模式出現、把時間縮短成秒的測試指令。
+- `src/core/` 不依賴 `vscode`，時鐘可注入，並附單元測試。`petController` 負責串接 `pomodoroTimer`、`petStateMachine`、`activityTracker`、`petNeeds`、`storage`。
+- 重開 VS Code 後恢復番茄鐘；電腦睡眠或關閉期間結束的階段會自動補算。
+- 狀態由 extension 決定，`webview-ui/pixel/behavior.ts` 只決定動作細節。`idle` 期間仍會隨機短暫理毛與飛行。
+- 狀態列、第 6 節的指令、計時按鈕、飼料與水的量條、開始番茄鐘的詢問泡泡，以及番茄鐘、閒置、減少動畫的設定。
+- 規格沒寫明、實作時的決定：
+  - 專注結束後自動開始休息；按「跳過休息」會直接開始下一個專注。
+  - 修改時間長度會立刻套用到進行中的階段；若已超過新的長度，該階段立刻結束。
+  - 「重置」會一併清除長休息的累計次數。
+
+### 下一步：M3 健康提醒（等 M2 驗收後開始）
+
+- [ ] 內容見第 4.3 節與第 9 節。
 
 ### 之後
 
-- [ ] M3 健康提醒：內容見第 4.3 節與第 9 節。
 - [ ] M4 今日小結與發佈準備：內容見第 4.5 節與第 9 節。README 目前仍是範本，需要重寫。
 
 ### 其他待辦
 
-- [ ] 資料夾名稱由 `code-pet-parot` 改為 `code-pet-parrot`（由使用者手動處理）。
 - [ ] Node 升級到 20.19 以上：目前的 20.12.0 低於部分測試工具的要求，但仍可執行。
+- [ ] 同時開多個 VS Code 視窗時，各視窗的番茄鐘各自計時，並共用同一份存檔（最後寫入的為準）；尚未處理同步。
 - [ ] 發佈前檢查 `npm audit`：安裝時回報 6 個中度警告，尚未處理。
 
 ### 開發備忘
 
 - 執行：按 F5。改完程式後在測試視窗按 Ctrl+R；改了 `package.json` 的設定或指令時，重新按 F5。
+- 測試時間相關功能：在 F5 的測試視窗執行指令「Code Pet:（開發用）切換時間加速」，1 分鐘變成 1 秒。此時 5 秒沒有活動鸚鵡就會睡著，要看吃飼料和喝水時，請持續打字或移動游標。
 - 檢查：`npm run compile`（型別、lint、打包）、`npm test`。
 - 改圖案：`webview-ui/pixel/parts.ts`，一個字元等於一個像素。改動作的機率與速度：`webview-ui/pixel/behavior.ts`。
 
@@ -73,11 +75,17 @@ src/
     reminderScheduler.ts  # 喝水、上廁所、伸展、下班提醒
     activityTracker.ts    # 偵測使用者是否在寫 code
     petStateMachine.ts    # 決定鸚鵡目前的行為
+    petNeeds.ts           # 飼料與水的增減
+    petController.ts      # 串接以上模組，不依賴 vscode
+    speechTexts.ts        # 鸚鵡說的話
     storage.ts            # globalState 讀寫與每日重置
+  settings.ts             # 讀取設定
+  statusBar.ts            # 狀態列計時
   webview/
     PetViewProvider.ts    # WebviewViewProvider，含 CSP 設定
   shared/
     messages.ts           # extension 與 webview 共用的訊息型別
+    formatTime.ts         # 剩餘時間的顯示格式
 webview-ui/
   index.tsx
   App.tsx
@@ -218,7 +226,7 @@ webview-ui/
 ```ts
 // extension → webview
 type ToWebview =
-  | { type: 'state'; pet: PetState; timer: TimerState; needs: Needs }
+  | { type: 'state'; pet: PetState; timer: TimerState; needs: Needs; speech: Speech | null }
   | { type: 'reminder'; id: string; kind: ReminderKind; text: string }
   | { type: 'settings'; reduceMotion: boolean; background: Background };
 

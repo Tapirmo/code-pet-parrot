@@ -71,6 +71,17 @@ const POSES = {
 	crouch: { dy: 2, head: { dy: 1, dx: 1, crest: 'crestHalf' } },
 	happy: { dy: -1, wing: 'lifted', head: { crest: 'crestUp', eye: 'eyeHappy', beakOpen: true } },
 
+	// The bird stands next to a box, on the same perch, and bends over its rim.
+	eatLook: { dx: 1, head: { direction: 'down', dx: 6, dy: 7 } },
+	eatPeck: { dx: 2, tailDx: -1, head: { direction: 'down', dx: 7, dy: 11 } },
+	eatChew: { head: { dx: 3, dy: 3, beakOpen: true } },
+	drinkDip: { dx: 2, tailDx: -1, head: { direction: 'down', dx: 7, dy: 11, eye: 'eyeClosed' } },
+	drinkSwallow: { head: { dx: 1, dy: -2, eye: 'eyeClosed', crest: 'crestHalf' } },
+
+	// The head is turned back and tucked into the feathers.
+	sleepIn: { dy: 2, head: { direction: 'back', dx: -3, dy: 4, eye: 'eyeClosed' } },
+	sleepOut: { dy: 2, head: { direction: 'back', dx: -3, dy: 5, eye: 'eyeClosed' } },
+
 	flyUp: { flying: 'up' },
 	flyMid: { flying: 'mid' },
 	flyDown: { flying: 'down' },

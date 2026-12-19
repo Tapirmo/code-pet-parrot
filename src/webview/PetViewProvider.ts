@@ -1,6 +1,7 @@
 import { randomBytes } from 'crypto';
 import * as vscode from 'vscode';
-import { readSettings, selectNextBackground } from '../settings';
+import type { PetController } from '../core/petController';
+import { readViewSettings, selectNextBackground } from '../settings';
 import type { FromWebview, ToWebview } from '../shared/messages';
 
 export class PetViewProvider implements vscode.WebviewViewProvider {
@@ -9,7 +10,10 @@ export class PetViewProvider implements vscode.WebviewViewProvider {
 
 	private view: vscode.WebviewView | undefined;
 
-	constructor(private readonly extensionUri: vscode.Uri) {}
+	constructor(
+		private readonly extensionUri: vscode.Uri,
+		private readonly controller: Pick<PetController, 'state' | 'timerAction' | 'petClicked'>,
+	) {}
 
 	resolveWebviewView(view: vscode.WebviewView): void {
 		this.view = view;
@@ -18,10 +22,15 @@ export class PetViewProvider implements vscode.WebviewViewProvider {
 				this.view = undefined;
 			}
 		});
+		view.onDidChangeVisibility(() => this.sendState());
 		view.webview.onDidReceiveMessage((message: FromWebview) => {
 			switch (message.type) {
-				case 'ready': return this.sendSettings();
+				case 'ready':
+					this.sendSettings();
+					return this.sendState();
 				case 'nextBackground': return selectNextBackground();
+				case 'timerAction': return this.controller.timerAction(message.action);
+				case 'petClicked': return this.controller.petClicked();
 			}
 		});
 
@@ -30,10 +39,19 @@ export class PetViewProvider implements vscode.WebviewViewProvider {
 		view.webview.html = renderHtml(view.webview, mediaRoot);
 	}
 
-	/** Does nothing while the panel is closed: the webview asks for the settings again when it loads. */
 	sendSettings(): void {
-		const message: ToWebview = { type: 'settings', ...readSettings() };
-		void this.view?.webview.postMessage(message);
+		this.post({ type: 'settings', ...readViewSettings() });
+	}
+
+	sendState(): void {
+		this.post({ type: 'state', ...this.controller.state });
+	}
+
+	/** Does nothing while the panel is hidden: the webview asks for everything again when it loads. */
+	private post(message: ToWebview): void {
+		if (this.view?.visible) {
+			void this.view.webview.postMessage(message);
+		}
 	}
 }
 
