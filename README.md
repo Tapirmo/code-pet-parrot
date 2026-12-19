@@ -1,6 +1,6 @@
-# code-pet-parot README
+# code-pet-parrot README
 
-This is the README for your extension "code-pet-parot". After writing up a brief description, we recommend including the following sections.
+This is the README for your extension "code-pet-parrot". After writing up a brief description, we recommend including the following sections.
 
 ## Features
 

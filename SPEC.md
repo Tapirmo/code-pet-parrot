@@ -2,6 +2,49 @@
 
 > 給 Claude Code 的說明：這份文件是本專案的需求規格。請依照「開發里程碑」的順序實作，一次只做一個里程碑。每完成一個里程碑，先執行 build 和 lint 確認沒有錯誤，再停下來向我回報，等我確認後才進行下一個。要新增 npm 套件前先問我。
 
+## 0. 目前進度與待辦（更新於 2026-12-19）
+
+> 接手時先讀這一節。每完成一個里程碑就更新這裡。
+
+### 已完成：M1
+
+- 側邊欄的 webview、React 與 esbuild 打包流程、嚴格 CSP。
+- 像素風鸚鵡與房間（高低棲木、梯子、飼料盒、水盒）。
+- 隨機動作：呼吸、眨眼、張望、理毛、咬腳、用腳抓頭、打哈欠、伸展、抖毛、走動、用嘴爬梯子、飛行。點擊時跳三下並說「啾！」。
+- 背景 `home`、`forest`、`none`，含白天與夜晚版，可用設定或右上角按鈕切換。
+- 系統偏好 `prefers-reduced-motion` 開啟時，不走動、不飛行、不跳躍。
+- 專案名稱由 `code-pet-parot` 改為 `code-pet-parrot`。
+
+### 下一步：M2 番茄鐘與行為狀態
+
+- [ ] `src/core/`：`pomodoroTimer`、`petStateMachine`、`activityTracker`、`storage`，用可注入的時鐘，並附單元測試。
+- [ ] 重開 VS Code 後恢復進行中的番茄鐘。
+- [ ] 新姿勢：`eating`（走到飼料盒啄食）、`drinking`（走到水盒喝水）、`sleeping`（閉眼縮頭、飄出 Zzz）。
+- [ ] 把既有動作接上狀態：`flying`、`happy`、`preening` 的動畫已有，目前由 `webview-ui/pixel/behavior.ts` 隨機播放。extension 決定目前狀態，webview 只決定該狀態下的動作細節。
+- [ ] 擴充 `src/shared/messages.ts`：加入 `state`、`timerAction`、`petClicked`（目前只有 `settings`、`ready`、`nextBackground`）。
+- [ ] 狀態列計時、第 6 節的所有指令、webview 上的開始、暫停、重置按鈕。
+- [ ] 飼料與水的量條。
+- [ ] 第一次偵測到開發活動時，詢問是否開始番茄鐘。
+- [ ] 設定：`codePet.pomodoro.*`、`codePet.idleThresholdMinutes`、`codePet.reduceMotion`。
+- [ ] 只在開發模式出現、把時間縮短成秒的測試指令。
+
+### 之後
+
+- [ ] M3 健康提醒：內容見第 4.3 節與第 9 節。
+- [ ] M4 今日小結與發佈準備：內容見第 4.5 節與第 9 節。README 目前仍是範本，需要重寫。
+
+### 其他待辦
+
+- [ ] 資料夾名稱由 `code-pet-parot` 改為 `code-pet-parrot`（由使用者手動處理）。
+- [ ] Node 升級到 20.19 以上：目前的 20.12.0 低於部分測試工具的要求，但仍可執行。
+- [ ] 發佈前檢查 `npm audit`：安裝時回報 6 個中度警告，尚未處理。
+
+### 開發備忘
+
+- 執行：按 F5。改完程式後在測試視窗按 Ctrl+R；改了 `package.json` 的設定或指令時，重新按 F5。
+- 檢查：`npm run compile`（型別、lint、打包）、`npm test`。
+- 改圖案：`webview-ui/pixel/parts.ts`，一個字元等於一個像素。改動作的機率與速度：`webview-ui/pixel/behavior.ts`。
+
 ## 1. 產品概述
 
 一個可愛風格的 VS Code 擴充套件，在側邊欄住著一隻**玄鳳鸚鵡**（cockatiel）。它結合了：
@@ -39,6 +82,7 @@ webview-ui/
   index.tsx
   App.tsx
   components/
+    BackgroundButton.tsx  # 切換背景的圖示按鈕
     PetRoom.tsx           # 畫布、動畫播放與點擊
     SpeechBubble.tsx
     TimerDisplay.tsx
@@ -48,6 +92,7 @@ webview-ui/
     poses.ts              # 用零件組合出的姿勢
     behavior.ts           # 隨機動作（理毛、咬腳、攀爬、飛行等）
     room.ts               # 棲木、梯子、飼料盒、水盒
+    scenery.ts            # 背景：家、森林
   styles/
     animations.css
 ```
@@ -64,7 +109,7 @@ webview-ui/
 
 ### 場景
 
-側邊欄畫面是一個簡單的小空間：高低兩根棲木、連接兩者的梯子、一個飼料盒、一個水盒，背景依 VS Code 主題（亮色、暗色）自動調整。
+側邊欄畫面是一個簡單的小空間：高低兩根棲木、連接兩者的梯子、一個飼料盒、一個水盒，背景為淡色的 8-bit 像素風，可在設定中切換：`home` 家（預設）、`forest` 森林、`none` 無背景，也可按畫面右上角的圖示按鈕依序切換。`home` 與 `forest` 各有白天與夜晚版本，依 VS Code 主題（亮色、暗色）自動切換。
 
 ### 行為狀態
 
@@ -151,6 +196,7 @@ webview-ui/
 | `codePet.reminders.endOfDay.enabled` | boolean | true |
 | `codePet.reminders.endOfDay.time` | string（HH:mm） | "18:00" |
 | `codePet.idleThresholdMinutes` | number | 5 |
+| `codePet.background` | string（`home`、`forest`、`none`） | "home" |
 | `codePet.showNotifications` | boolean | false |
 | `codePet.reduceMotion` | boolean | false |
 
@@ -174,11 +220,12 @@ webview-ui/
 type ToWebview =
   | { type: 'state'; pet: PetState; timer: TimerState; needs: Needs }
   | { type: 'reminder'; id: string; kind: ReminderKind; text: string }
-  | { type: 'settings'; reduceMotion: boolean };
+  | { type: 'settings'; reduceMotion: boolean; background: Background };
 
 // webview → extension
 type FromWebview =
   | { type: 'ready' }
+  | { type: 'nextBackground' }
   | { type: 'reminderAction'; id: string; action: 'done' | 'snooze' }
   | { type: 'timerAction'; action: 'start' | 'pause' | 'reset' | 'skipBreak' }
   | { type: 'petClicked' };

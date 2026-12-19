@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react';
+import type { Background } from '../../src/shared/messages';
 import { BirdBehavior } from '../pixel/behavior';
 import { PALETTE } from '../pixel/parts';
 import { drawPose, FOOT, FRAME_SIZE, type PoseName } from '../pixel/poses';
 import { createRoom, drawRoom, MIN_ROOM_WIDTH, ROOM_HEIGHT } from '../pixel/room';
+import { drawScenery } from '../pixel/scenery';
 import { SpeechBubble } from './SpeechBubble';
 
 /** Approximate size of one art pixel in CSS pixels. */
@@ -39,16 +41,20 @@ function getPoseImage(name: PoseName): HTMLCanvasElement {
 }
 
 interface PetRoomProps {
+	background: Background;
+	night: boolean;
 	speech: string | null;
 	onPetClick: () => void;
 }
 
-export function PetRoom({ speech, onPetClick }: PetRoomProps) {
+export function PetRoom({ background, night, speech, onPetClick }: PetRoomProps) {
 	const roomRef = useRef<HTMLDivElement>(null);
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const petRef = useRef<HTMLButtonElement>(null);
 	const bubbleRef = useRef<HTMLDivElement>(null);
 	const greetRef = useRef<() => void>(() => {});
+
+	const setSceneryRef = useRef<(background: Background, night: boolean) => void>(() => {});
 
 	// The animation draws straight to the canvas; going through React state would re-render on every step.
 	useEffect(() => {
@@ -63,7 +69,8 @@ export function PetRoom({ speech, onPetClick }: PetRoomProps) {
 
 		const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 		let room = createRoom(MIN_ROOM_WIDTH);
-		let background = createCanvas(1, 1)[0];
+		let scenery: { background: Background; night: boolean } = { background: 'none', night: false };
+		let backdrop = createCanvas(1, 1)[0];
 		let scale = PIXEL_SIZE;
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const bird = new BirdBehavior(room, motionQuery.matches);
@@ -72,7 +79,7 @@ export function PetRoom({ speech, onPetClick }: PetRoomProps) {
 			const x = Math.round(bird.x);
 			const y = Math.round(bird.y);
 			context.clearRect(0, 0, canvas.width, canvas.height);
-			context.drawImage(background, 0, 0);
+			context.drawImage(backdrop, 0, 0);
 			context.save();
 			context.translate(x, y);
 			context.scale(bird.facing, 1);
@@ -83,6 +90,13 @@ export function PetRoom({ speech, onPetClick }: PetRoomProps) {
 			const canvasWidth = canvas.width * scale;
 			const bubbleX = Math.min(canvasWidth - BUBBLE_MARGIN, Math.max(BUBBLE_MARGIN, x * scale));
 			bubble.style.transform = `translate(${bubbleX}px, ${Math.max(28, (y - 40) * scale)}px)`;
+		};
+
+		const paintBackdrop = () => {
+			const [image, backdropContext] = createCanvas(canvas.width, ROOM_HEIGHT);
+			drawScenery(backdropContext, room, scenery.background, scenery.night);
+			drawRoom(backdropContext, room);
+			backdrop = image;
 		};
 
 		const run = () => {
@@ -111,9 +125,7 @@ export function PetRoom({ speech, onPetClick }: PetRoomProps) {
 			canvas.style.height = `${ROOM_HEIGHT * scale}px`;
 			pet.style.width = `${32 * scale}px`;
 			pet.style.height = `${34 * scale}px`;
-			const [image, backgroundContext] = createCanvas(width, ROOM_HEIGHT);
-			drawRoom(backgroundContext, room);
-			background = image;
+			paintBackdrop();
 			bird.setRoom(room);
 			run();
 		};
@@ -125,6 +137,12 @@ export function PetRoom({ speech, onPetClick }: PetRoomProps) {
 		greetRef.current = () => {
 			bird.greet();
 			run();
+		};
+
+		setSceneryRef.current = (nextBackground, nextNight) => {
+			scenery = { background: nextBackground, night: nextNight };
+			paintBackdrop();
+			draw();
 		};
 
 		const observer = new ResizeObserver(resize);
@@ -140,6 +158,9 @@ export function PetRoom({ speech, onPetClick }: PetRoomProps) {
 			document.removeEventListener('visibilitychange', run);
 		};
 	}, []);
+
+	// Declared after the setup effect, so that the first call already reaches the canvas.
+	useEffect(() => setSceneryRef.current(background, night), [background, night]);
 
 	return (
 		<div className="pet-room" ref={roomRef}>

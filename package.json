@@ -1,7 +1,7 @@
 {
-  "name": "code-pet-parot",
-  "displayName": "Parot with your code",
-  "description": "A smart parot watch your code",
+  "name": "code-pet-parrot",
+  "displayName": "Parrot with your code",
+  "description": "A smart parrot watch your code",
   "version": "0.0.1",
   "engines": {
     "vscode": "^1.150.0"
@@ -20,6 +20,26 @@
           "name": "Code Pet"
         }
       ]
+    },
+    "configuration": {
+      "title": "Code Pet",
+      "properties": {
+        "codePet.background": {
+          "type": "string",
+          "enum": [
+            "home",
+            "forest",
+            "none"
+          ],
+          "enumDescriptions": [
+            "淺色的家，暗色主題時會變成夜晚",
+            "淡色的森林，暗色主題時會變成夜晚",
+            "沒有背景"
+          ],
+          "default": "home",
+          "description": "鸚鵡房間的背景。"
+        }
+      }
     }
   },
   "scripts": {

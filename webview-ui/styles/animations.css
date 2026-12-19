@@ -35,6 +35,41 @@ body {
 	outline: 1px dashed var(--vscode-focusBorder);
 }
 
+/* Background switch */
+
+.pet-view {
+	position: relative;
+}
+
+.background-button {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	box-sizing: border-box;
+	width: 20px;
+	height: 20px;
+	padding: 3px;
+	border: 1px solid var(--vscode-widget-border, transparent);
+	border-radius: 4px;
+	background: var(--vscode-editor-background);
+	color: var(--vscode-foreground);
+	opacity: 0.7;
+	cursor: pointer;
+}
+
+.background-button:hover,
+.background-button:focus-visible {
+	opacity: 1;
+}
+
+.background-button:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+}
+
+.background-button svg {
+	display: block;
+}
+
 /* Speech bubble */
 
 .bubble-anchor {
