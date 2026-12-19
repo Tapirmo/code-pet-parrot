@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Cockatiel } from './components/Cockatiel';
-import { Scene } from './components/Scene';
-import { SpeechBubble } from './components/SpeechBubble';
+import { PetRoom } from './components/PetRoom';
 
 const CHIRP_DURATION_MS = 1500;
 
@@ -20,11 +18,8 @@ export function App() {
 	}, [chirpId]);
 
 	return (
-		<main className="pet-room">
-			<SpeechBubble text={chirping ? '啾！' : null} />
-			<Scene>
-				<Cockatiel onClick={() => setChirpId((id) => id + 1)} />
-			</Scene>
+		<main>
+			<PetRoom speech={chirping ? '啾！' : null} onPetClick={() => setChirpId((id) => id + 1)} />
 		</main>
 	);
 }

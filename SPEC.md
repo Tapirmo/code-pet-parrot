@@ -16,7 +16,7 @@
 
 - 擴充套件本體：TypeScript，使用專案現有的 esbuild 設定打包。
 - Webview 畫面：React + TypeScript，**也用 esbuild 打包**（不要另外引入 Vite 或 webpack），輸出到 `media/webview.js` 與 `media/webview.css`。
-- 角色繪製：**自己畫的 SVG**，用 CSS animation 製作動畫。不使用任何外部圖片或有版權的角色素材。
+- 角色繪製：**自己畫的 8-bit 像素風圖案**，以程式碼中的像素零件組合成各種姿勢，用 canvas 逐格播放。不使用任何外部圖片或有版權的角色素材。
 - 不連網、不收集任何遙測資料。
 - 最低 VS Code 版本沿用專案 `package.json` 中 `engines.vscode` 的設定。
 
@@ -39,10 +39,15 @@ webview-ui/
   index.tsx
   App.tsx
   components/
-    Cockatiel.tsx         # 鸚鵡 SVG 與各種姿勢
+    PetRoom.tsx           # 畫布、動畫播放與點擊
     SpeechBubble.tsx
     TimerDisplay.tsx
     NeedsBar.tsx          # 飼料與水的量條
+  pixel/
+    parts.ts              # 調色盤與像素零件
+    poses.ts              # 用零件組合出的姿勢
+    behavior.ts           # 隨機動作（理毛、咬腳、攀爬、飛行等）
+    room.ts               # 棲木、梯子、飼料盒、水盒
   styles/
     animations.css
 ```
@@ -51,7 +56,7 @@ webview-ui/
 
 ### 外觀
 
-- 圓滾滾的 Q 版比例（頭大、身體小）。
+- 8-bit 像素風、側面視角，Q 版比例（頭大、身體小），在畫面中保持小巧，留出活動空間。
 - 灰色身體與翅膀，翅膀有白色斑塊。
 - 黃色的臉和頭頂羽冠（冠羽是表情的重點）。
 - 臉頰上有圓形的橘紅色腮紅。
@@ -59,13 +64,13 @@ webview-ui/
 
 ### 場景
 
-側邊欄畫面是一個簡單的小空間：一根棲木、一個飼料盒、一個水盒，背景依 VS Code 主題（亮色、暗色）自動調整。
+側邊欄畫面是一個簡單的小空間：高低兩根棲木、連接兩者的梯子、一個飼料盒、一個水盒，背景依 VS Code 主題（亮色、暗色）自動調整。
 
 ### 行為狀態
 
 | 狀態 | 觸發時機 | 動畫 |
 | --- | --- | --- |
-| `idle` 待機 | 預設 | 站在棲木上，輕輕呼吸、偶爾歪頭、眨眼 |
+| `idle` 待機 | 預設 | 站在棲木上呼吸、眨眼，並隨機張望、理毛、咬腳、用腳抓頭、打哈欠、伸展翅膀、抖毛、走動、用嘴咬著橫桿爬梯子、短暫飛行 |
 | `eating` 吃飼料 | 專注中，每隔一段隨機時間 | 跳到飼料盒，低頭啄食 |
 | `drinking` 喝水 | 專注中，每隔一段隨機時間 | 跳到水盒，低頭喝水 |
 | `flying` 飛來飛去 | 休息時間開始、或番茄鐘完成時 | 在畫面中繞圈飛行後回到棲木 |
@@ -197,7 +202,7 @@ type FromWebview =
 
 - 在 Explorer 下方註冊 webview view「Code Pet」。
 - 設定 React webview 的 esbuild 打包流程，`npm run compile` 一次打包 extension 和 webview。
-- 畫出玄鳳鸚鵡 SVG 與場景（棲木、飼料盒、水盒），完成 `idle` 動畫（呼吸、眨眼、歪頭）。
+- 畫出像素風玄鳳鸚鵡與場景（棲木、梯子、飼料盒、水盒），完成 `idle` 的各種隨機動作。
 - 點擊鸚鵡會顯示「啾！」。
 
 **驗收**：按 F5 開啟擴充開發主機，側邊欄看到會呼吸眨眼的鸚鵡，亮色與暗色主題都好看。

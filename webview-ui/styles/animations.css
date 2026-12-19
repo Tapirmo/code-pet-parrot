@@ -8,30 +8,52 @@ body {
 
 .pet-room {
 	position: relative;
-	max-width: 300px;
-	margin: 0 auto;
-	padding-top: 36px;
+	overflow: hidden;
 	border: 1px solid var(--vscode-widget-border, transparent);
-	border-radius: 12px;
+	border-radius: 6px;
 	background: var(--vscode-editor-background);
 }
 
 .scene {
 	display: block;
-	width: 100%;
-	height: auto;
+	image-rendering: pixelated;
+}
+
+/* Invisible button that follows the bird, so it can be clicked and reached with the keyboard. */
+.pet {
+	position: absolute;
+	top: 0;
+	left: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+	outline: none;
+}
+
+.pet:focus-visible {
+	outline: 1px dashed var(--vscode-focusBorder);
 }
 
 /* Speech bubble */
 
+.bubble-anchor {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 0;
+	height: 0;
+	pointer-events: none;
+}
+
 .bubble-area {
 	position: absolute;
-	top: 8px;
-	left: 8px;
-	right: 8px;
+	bottom: 0;
+	left: 0;
 	display: flex;
 	justify-content: center;
-	pointer-events: none;
+	width: 0;
+	white-space: nowrap;
 }
 
 .bubble {
@@ -64,61 +86,14 @@ body {
 	}
 }
 
-/* Cockatiel */
-
-.bird {
-	cursor: pointer;
-	outline: none;
-}
-
-.bird:focus-visible {
-	outline: 2px solid var(--vscode-focusBorder);
-	outline-offset: 2px;
-	border-radius: 12px;
-}
-
-.bird-breathing {
-	/* The feet stay on the perch while the body rises from it. */
-	transform-origin: 120px 196px;
-	animation: breathe 3.2s ease-in-out infinite;
-}
-
-@keyframes breathe {
-	50% {
-		transform: scale(1.012, 1.025);
-	}
-}
-
-.bird-head {
-	transform-origin: 120px 128px;
-	transition: transform 320ms ease-in-out;
-}
-
-.tilt-left {
-	transform: rotate(-11deg);
-}
-
-.tilt-right {
-	transform: rotate(11deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.bird-breathing {
-		animation: none;
-	}
-
-	.bird-head {
-		transform: none;
-		transition: none;
-	}
-
-	.bubble {
-		animation-name: bubble-fade;
-	}
-}
-
 @keyframes bubble-fade {
 	from {
 		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bubble {
+		animation-name: bubble-fade;
 	}
 }

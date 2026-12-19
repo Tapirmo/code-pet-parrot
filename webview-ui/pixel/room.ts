@@ -1,0 +1,80 @@
+/** Room layout in art pixels. The room is as wide as the panel, so everything is derived from `width`. */
+export interface Room {
+	width: number;
+	ladderX: number;
+	low: Perch;
+	high: Perch;
+}
+
+export interface Perch {
+	/** Top of the wood: where the feet stand. */
+	y: number;
+	left: number;
+	right: number;
+	/** Range the bird may stand in without leaving the picture or stepping into a box. */
+	minX: number;
+	maxX: number;
+}
+
+export const ROOM_HEIGHT = 112;
+/** Distance between rungs. The perches are a whole number of rungs apart, so the beak always meets one. */
+export const RUNG_SPACING = 7;
+export const MIN_ROOM_WIDTH = 84;
+
+export function createRoom(width: number): Room {
+	const ladderX = Math.round(width * 0.7);
+	return {
+		width,
+		ladderX,
+		low: { y: 96, left: 2, right: width - 2, minX: 28, maxX: width - 28 },
+		high: { y: 96 - 6 * RUNG_SPACING, left: Math.round(width * 0.4), right: width - 2, minX: Math.round(width * 0.4) + 6, maxX: width - 16 },
+	};
+}
+
+export function drawRoom(context: CanvasRenderingContext2D, room: Room): void {
+	const rect = (color: string, x: number, y: number, width: number, height: number) => {
+		context.fillStyle = color;
+		context.fillRect(x, y, width, height);
+	};
+
+	// The ladder sticks out above the high perch, to give the beak something to hold at the top.
+	const ladderTop = room.high.y - 2 * RUNG_SPACING;
+	for (const x of [room.ladderX - 6, room.ladderX + 5]) {
+		rect('#8e6a4a', x, ladderTop - 3, 2, room.low.y - ladderTop + 3);
+	}
+	for (let y = ladderTop; y < room.low.y; y += RUNG_SPACING) {
+		rect('#c99a6b', room.ladderX - 7, y, 15, 2);
+	}
+
+	for (const perch of [room.high, room.low]) {
+		const width = perch.right - perch.left;
+		rect('#8a5a38', perch.left, perch.y, width, 5);
+		rect('#b57d50', perch.left + 1, perch.y, width - 2, 4);
+		rect('#d6a273', perch.left + 1, perch.y, width - 2, 1);
+		for (let x = perch.left + 9; x < perch.right - 6; x += 17) {
+			rect('#8a5a38', x, perch.y + 2, 4, 1);
+		}
+	}
+
+	// Food box
+	rect('#d9a441', 5, room.low.y - 5, 10, 3);
+	rect('#f2cf7a', 7, room.low.y - 6, 2, 1);
+	rect('#f2cf7a', 11, room.low.y - 5, 2, 1);
+	drawBox(rect, 3, room.low.y, '#e77f6c', '#f9b3a3', '#b95a4b');
+	// Water box
+	drawBox(rect, room.width - 17, room.low.y, '#5fb0e0', '#b9e3f6', '#3d83b0');
+	rect('#e6f6fd', room.width - 14, room.low.y, 4, 1);
+}
+
+function drawBox(
+	rect: (color: string, x: number, y: number, width: number, height: number) => void,
+	x: number,
+	perchY: number,
+	color: string,
+	rim: string,
+	shadow: string,
+): void {
+	rect(shadow, x, perchY - 2, 14, 11);
+	rect(color, x + 1, perchY - 2, 12, 10);
+	rect(rim, x - 1, perchY - 3, 16, 2);
+}
