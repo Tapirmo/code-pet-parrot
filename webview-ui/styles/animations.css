@@ -1,0 +1,124 @@
+body {
+	margin: 0;
+	padding: 8px;
+	color: var(--vscode-foreground);
+	font-family: var(--vscode-font-family);
+	font-size: var(--vscode-font-size);
+}
+
+.pet-room {
+	position: relative;
+	max-width: 300px;
+	margin: 0 auto;
+	padding-top: 36px;
+	border: 1px solid var(--vscode-widget-border, transparent);
+	border-radius: 12px;
+	background: var(--vscode-editor-background);
+}
+
+.scene {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+/* Speech bubble */
+
+.bubble-area {
+	position: absolute;
+	top: 8px;
+	left: 8px;
+	right: 8px;
+	display: flex;
+	justify-content: center;
+	pointer-events: none;
+}
+
+.bubble {
+	position: relative;
+	padding: 4px 14px;
+	border: 1px solid var(--vscode-editorHoverWidget-border);
+	border-radius: 14px;
+	background: var(--vscode-editorHoverWidget-background);
+	color: var(--vscode-editorHoverWidget-foreground);
+	animation: bubble-pop 180ms ease-out;
+}
+
+.bubble::after {
+	content: '';
+	position: absolute;
+	bottom: -5px;
+	left: calc(50% - 4px);
+	width: 8px;
+	height: 8px;
+	border: solid var(--vscode-editorHoverWidget-border);
+	border-width: 0 1px 1px 0;
+	background: inherit;
+	transform: rotate(45deg);
+}
+
+@keyframes bubble-pop {
+	from {
+		opacity: 0;
+		transform: translateY(6px) scale(0.8);
+	}
+}
+
+/* Cockatiel */
+
+.bird {
+	cursor: pointer;
+	outline: none;
+}
+
+.bird:focus-visible {
+	outline: 2px solid var(--vscode-focusBorder);
+	outline-offset: 2px;
+	border-radius: 12px;
+}
+
+.bird-breathing {
+	/* The feet stay on the perch while the body rises from it. */
+	transform-origin: 120px 196px;
+	animation: breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes breathe {
+	50% {
+		transform: scale(1.012, 1.025);
+	}
+}
+
+.bird-head {
+	transform-origin: 120px 128px;
+	transition: transform 320ms ease-in-out;
+}
+
+.tilt-left {
+	transform: rotate(-11deg);
+}
+
+.tilt-right {
+	transform: rotate(11deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bird-breathing {
+		animation: none;
+	}
+
+	.bird-head {
+		transform: none;
+		transition: none;
+	}
+
+	.bubble {
+		animation-name: bubble-fade;
+	}
+}
+
+@keyframes bubble-fade {
+	from {
+		opacity: 0;
+	}
+}

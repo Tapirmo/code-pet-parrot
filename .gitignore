@@ -1,0 +1,10 @@
+out
+dist
+node_modules
+.vscode-test/
+*.vsix
+
+# built by esbuild from webview-ui/
+media/webview.js
+media/webview.css
+media/*.map
