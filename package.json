@@ -1,9 +1,36 @@
 {
   "name": "code-pet-parrot",
-  "displayName": "Parrot with your code",
-  "description": "A smart parrot watch your code",
+  "displayName": "Code Pet Parrot",
+  "description": "A pixel art cockatiel that keeps you company while you code, with a pomodoro timer and an off-work reminder. 陪你寫程式的像素風玄鳳鸚鵡番茄鐘（中文介面）",
   "version": "0.0.1",
+  "publisher": "Tapirmo",
   "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Tapirmo/code-pet-parrot.git"
+  },
+  "homepage": "https://github.com/Tapirmo/code-pet-parrot#readme",
+  "bugs": {
+    "url": "https://github.com/Tapirmo/code-pet-parrot/issues"
+  },
+  "keywords": [
+    "pet",
+    "virtual pet",
+    "parrot",
+    "cockatiel",
+    "bird",
+    "pomodoro",
+    "timer",
+    "focus",
+    "productivity",
+    "reminder",
+    "pixel art",
+    "cute",
+    "番茄鐘",
+    "鸚鵡",
+    "寵物"
+  ],
   "engines": {
     "vscode": "^1.150.0"
   },

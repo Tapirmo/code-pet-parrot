@@ -38,7 +38,7 @@
 
 ### 之後
 
-- [ ] M4 今日小結與發佈準備：內容見第 4.5 節與第 9 節。README 與 MIT 授權已完成（圖片在 `docs/images/`）。
+- [ ] M4 今日小結與發佈準備：內容見第 4.5 節與第 9 節。README 與 MIT 授權已完成（圖片在 `docs/images/`）。上架資料與圖示（`media/icon.png`）已補齊，`publisher` 須與 Marketplace 建立的發行者 ID 一致；尚未上架，上架時要更新兩份 README 的安裝方式與 Node 版本（打包工具需要 22 以上）。
 
 ### 其他待辦
 
