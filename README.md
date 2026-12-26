@@ -1,5 +1,7 @@
 # 🐦 Code Pet：玄鳳鸚鵡番茄鐘
 
+**繁體中文** | [English](README.en.md)
+
 一隻住在 VS Code 側邊欄的像素風玄鳳鸚鵡。牠會陪你寫程式、幫你計時，下班時間到了還會提醒你回家。
 
 <p align="center">
