@@ -14,7 +14,7 @@ suite('PomodoroTimer', () => {
 	});
 
 	test('is stopped at first and shows the focus length', () => {
-		assert.deepStrictEqual(timer.state, { status: 'stopped', phase: 'focus', remainingMs: 25 * MINUTE });
+		assert.deepStrictEqual(timer.state, { status: 'stopped', phase: 'focus', remainingMs: 25 * MINUTE, durationMs: 25 * MINUTE });
 		clock.advance(MINUTE);
 		assert.deepStrictEqual(timer.advance(), []);
 		assert.strictEqual(timer.state.remainingMs, 25 * MINUTE);
@@ -26,14 +26,14 @@ suite('PomodoroTimer', () => {
 		timer.togglePause();
 		clock.advance(3 * 60 * MINUTE);
 		assert.deepStrictEqual(timer.advance(), []);
-		assert.deepStrictEqual(timer.state, { status: 'paused', phase: 'focus', remainingMs: 15 * MINUTE });
+		assert.deepStrictEqual(timer.state, { status: 'paused', phase: 'focus', remainingMs: 15 * MINUTE, durationMs: 25 * MINUTE });
 
 		timer.togglePause();
 		clock.advance(5 * MINUTE);
 		timer.togglePause();
 		clock.advance(MINUTE);
 		timer.start();
-		assert.deepStrictEqual(timer.state, { status: 'focus', phase: 'focus', remainingMs: 10 * MINUTE });
+		assert.deepStrictEqual(timer.state, { status: 'focus', phase: 'focus', remainingMs: 10 * MINUTE, durationMs: 25 * MINUTE });
 	});
 
 	test('starting again while running changes nothing', () => {
@@ -49,7 +49,7 @@ suite('PomodoroTimer', () => {
 		assert.deepStrictEqual(timer.advance(), []);
 		clock.advance(1);
 		assert.deepStrictEqual(timer.advance(), ['focusCompleted']);
-		assert.deepStrictEqual(timer.state, { status: 'shortBreak', phase: 'shortBreak', remainingMs: 5 * MINUTE });
+		assert.deepStrictEqual(timer.state, { status: 'shortBreak', phase: 'shortBreak', remainingMs: 5 * MINUTE, durationMs: 5 * MINUTE });
 		clock.advance(5 * MINUTE);
 		assert.deepStrictEqual(timer.advance(), ['breakCompleted']);
 		assert.strictEqual(timer.state.status, 'stopped');
@@ -95,7 +95,7 @@ suite('PomodoroTimer', () => {
 		clock.advance(24 * MINUTE);
 		timer.advance();
 		timer.skipBreak();
-		assert.deepStrictEqual(timer.state, { status: 'focus', phase: 'focus', remainingMs: 25 * MINUTE });
+		assert.deepStrictEqual(timer.state, { status: 'focus', phase: 'focus', remainingMs: 25 * MINUTE, durationMs: 25 * MINUTE });
 	});
 
 	test('a new length applies to the running phase', () => {
@@ -107,7 +107,7 @@ suite('PomodoroTimer', () => {
 		// Already longer than the new length: the focus ends now and the whole break is still ahead.
 		timer.setConfig({ ...CONFIG, focusMs: MINUTE });
 		assert.deepStrictEqual(timer.advance(), ['focusCompleted']);
-		assert.deepStrictEqual(timer.state, { status: 'shortBreak', phase: 'shortBreak', remainingMs: 5 * MINUTE });
+		assert.deepStrictEqual(timer.state, { status: 'shortBreak', phase: 'shortBreak', remainingMs: 5 * MINUTE, durationMs: 5 * MINUTE });
 	});
 
 	test('a snapshot restores a running and a paused timer', () => {
@@ -120,7 +120,7 @@ suite('PomodoroTimer', () => {
 		assert.strictEqual(new PomodoroTimer(clock.now, CONFIG, running).state.remainingMs, 10 * MINUTE);
 		assert.deepStrictEqual(
 			new PomodoroTimer(clock.now, CONFIG, paused).state,
-			{ status: 'paused', phase: 'focus', remainingMs: 20 * MINUTE },
+			{ status: 'paused', phase: 'focus', remainingMs: 20 * MINUTE, durationMs: 25 * MINUTE },
 		);
 	});
 

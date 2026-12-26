@@ -24,6 +24,14 @@ export const ROOM_HEIGHT = 112;
 export const RUNG_SPACING = 7;
 export const MIN_ROOM_WIDTH = 84;
 
+/** The heap of food from the rim upwards: left edge, width, and where a bright grain lies. */
+const FOOD_ROWS = [[4, 12, 6], [5, 10, 11], [6, 8, 7], [8, 4, 9]];
+/** How full a box is drawn, from 0 to this. */
+export const MAX_BOX_LEVEL = FOOD_ROWS.length;
+
+/** Where a click fills a box, measured from the wall next to it: the box and its content, with some space around them. */
+export const BOX_AREA = { y: 84, width: 20, height: 23 };
+
 export function createRoom(width: number): Room {
 	const ladderX = Math.round(width * 0.7);
 	return {
@@ -36,7 +44,7 @@ export function createRoom(width: number): Room {
 	};
 }
 
-export function drawRoom(context: CanvasRenderingContext2D, room: Room): void {
+export function drawRoom(context: CanvasRenderingContext2D, room: Room, foodLevel: number, waterLevel: number): void {
 	const rect = (color: string, x: number, y: number, width: number, height: number) => {
 		context.fillStyle = color;
 		context.fillRect(x, y, width, height);
@@ -62,13 +70,17 @@ export function drawRoom(context: CanvasRenderingContext2D, room: Room): void {
 	}
 
 	// Food box
-	rect('#d9a441', 5, room.low.y - 5, 10, 3);
-	rect('#f2cf7a', 7, room.low.y - 6, 2, 1);
-	rect('#f2cf7a', 11, room.low.y - 5, 2, 1);
+	FOOD_ROWS.slice(0, foodLevel).forEach(([x, width, grainX], row) => {
+		rect('#d9a441', x, room.low.y - 4 - row, width, 1);
+		rect('#f2cf7a', grainX, room.low.y - 4 - row, 2, 1);
+	});
 	drawBox(rect, 3, room.low.y, '#e77f6c', '#f9b3a3', '#b95a4b');
 	// Water box
 	drawBox(rect, room.width - 17, room.low.y, '#5fb0e0', '#b9e3f6', '#3d83b0');
-	rect('#e6f6fd', room.width - 14, room.low.y, 4, 1);
+	// The box is see-through: above the water it is pale.
+	const missing = (MAX_BOX_LEVEL - waterLevel) * 2;
+	rect('#d6e4ea', room.width - 16, room.low.y - 1, 12, missing);
+	rect('#e6f6fd', room.width - 14, room.low.y + Math.min(missing, 7), 4, 1);
 }
 
 const Z_SHAPE = ['zzzz', '..z.', '.z..', 'zzzz'];

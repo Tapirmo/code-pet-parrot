@@ -40,7 +40,7 @@ export class PetNeeds {
 		this.water = clamp(this.water + (petState === 'drinking' ? refill : -drain));
 	}
 
-	fillFood(): void {
-		this.food = 100;
+	fill(box: keyof Needs): void {
+		this[box] = 100;
 	}
 }

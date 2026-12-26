@@ -80,17 +80,17 @@ function drawHome(rect: Rect, room: Room, colors: typeof HOME.day, night: boolea
 	rect(colors.pot, plantX - 4, 15, 9, 5);
 	rect(colors.pot, plantX - 3, 20, 7, 1);
 
-	// Framed picture of a heart
+	// Framed picture of a heart, hung low enough to stay clear of the background button
 	const pictureX = Math.round(width * 0.86) - 7;
-	rect(colors.frameShade, pictureX, 13, 16, 15);
-	rect(colors.frame, pictureX, 12, 16, 15);
-	rect(colors.picture, pictureX + 2, 14, 12, 11);
-	rect(colors.heart, pictureX + 5, 17, 2, 1);
-	rect(colors.heart, pictureX + 9, 17, 2, 1);
-	rect(colors.heart, pictureX + 4, 18, 8, 2);
-	rect(colors.heart, pictureX + 5, 20, 6, 1);
-	rect(colors.heart, pictureX + 6, 21, 4, 1);
-	rect(colors.heart, pictureX + 7, 22, 2, 1);
+	rect(colors.frameShade, pictureX, 22, 16, 15);
+	rect(colors.frame, pictureX, 21, 16, 15);
+	rect(colors.picture, pictureX + 2, 23, 12, 11);
+	rect(colors.heart, pictureX + 5, 26, 2, 1);
+	rect(colors.heart, pictureX + 9, 26, 2, 1);
+	rect(colors.heart, pictureX + 4, 27, 8, 2);
+	rect(colors.heart, pictureX + 5, 29, 6, 1);
+	rect(colors.heart, pictureX + 6, 30, 4, 1);
+	rect(colors.heart, pictureX + 7, 31, 2, 1);
 }
 
 function drawWindow(rect: Rect, width: number, colors: typeof HOME.day, night: boolean): void {

@@ -117,6 +117,7 @@ export class BirdBehavior {
 			return this.celebrate();
 		}
 		switch (this.state) {
+			case 'reminding': return this.remind();
 			case 'happy': return this.show('happy', 300);
 			case 'eating': return this.eat();
 			case 'drinking': return this.drink();
@@ -407,6 +408,12 @@ export class BirdBehavior {
 			this.y = startY + (targetY - startY) * eased - arc;
 			yield* this.show(FLAP[step % FLAP.length], 55);
 		}
+	}
+
+	/** Flaps and calls, until the state changes. */
+	private *remind(): Action {
+		yield* this.alternate('happy', 'alert', this.reduceMotion ? 1 : 4, this.reduceMotion ? 1500 : 160);
+		yield* this.show('alert', 700);
 	}
 
 	private *celebrate(): Action {

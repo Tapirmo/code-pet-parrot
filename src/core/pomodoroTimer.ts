@@ -39,11 +39,12 @@ export class PomodoroTimer {
 
 	get state(): TimerState {
 		if (!this.run) {
-			return { status: 'stopped', phase: 'focus', remainingMs: this.config.focusMs };
+			return { status: 'stopped', phase: 'focus', remainingMs: this.config.focusMs, durationMs: this.config.focusMs };
 		}
 		const { phase, pausedAt } = this.run;
-		const remainingMs = Math.max(0, this.durationOf(phase) - this.elapsed(this.run));
-		return { status: pausedAt === null ? phase : 'paused', phase, remainingMs };
+		const durationMs = this.durationOf(phase);
+		const remainingMs = Math.max(0, durationMs - this.elapsed(this.run));
+		return { status: pausedAt === null ? phase : 'paused', phase, remainingMs, durationMs };
 	}
 
 	get snapshot(): PomodoroSnapshot {

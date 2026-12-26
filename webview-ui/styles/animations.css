@@ -1,4 +1,7 @@
 body {
+	--ink: #3b3a4a;
+	/* A 2px outline without corners */
+	--pixel-outline: 0 -2px var(--ink), 0 2px var(--ink), -2px 0 var(--ink), 2px 0 var(--ink);
 	margin: 0;
 	padding: 8px;
 	color: var(--vscode-foreground);
@@ -28,11 +31,83 @@ body {
 	border: 0;
 	background: none;
 	cursor: pointer;
-	outline: none;
 }
 
-.pet:focus-visible {
+/* Invisible buttons over the boxes in the picture */
+.box-button {
+	position: absolute;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+}
+
+.pet:focus-visible,
+.box-button:focus-visible {
 	outline: 1px dashed var(--vscode-focusBorder);
+}
+
+.falling.food {
+	--dark: #d9a441;
+	--bright: #f2cf7a;
+}
+
+.falling.water {
+	--dark: #5fb0e0;
+	--bright: #b9e3f6;
+}
+
+.falling i {
+	position: absolute;
+	top: -30px;
+	width: 4px;
+	height: 4px;
+	background: var(--dark);
+	opacity: 0;
+	animation: box-fall 480ms steps(8);
+}
+
+.falling i:nth-child(1) { left: 14px; }
+.falling i:nth-child(2) { left: 22px; animation-delay: 90ms; background: var(--bright); }
+.falling i:nth-child(3) { left: 10px; animation-delay: 180ms; }
+.falling i:nth-child(4) { left: 26px; animation-delay: 240ms; }
+.falling i:nth-child(5) { left: 18px; animation-delay: 330ms; background: var(--bright); }
+
+@keyframes box-fall {
+	from {
+		opacity: 1;
+	}
+
+	to {
+		opacity: 1;
+		transform: translateY(44px);
+	}
+}
+
+/* Pixel art icons */
+
+.pixel-icon {
+	display: block;
+}
+
+.icon-button {
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+}
+
+.icon-button:hover {
+	filter: brightness(1.12);
+}
+
+.icon-button:active {
+	transform: translateY(2px);
+}
+
+.icon-button:focus-visible {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: 2px;
 }
 
 /* Background switch */
@@ -43,37 +118,16 @@ body {
 
 .background-button {
 	position: absolute;
-	top: 4px;
-	right: 4px;
-	box-sizing: border-box;
-	width: 20px;
-	height: 20px;
-	padding: 3px;
-	border: 1px solid var(--vscode-widget-border, transparent);
-	border-radius: 4px;
-	background: var(--vscode-editor-background);
-	color: var(--vscode-foreground);
-	opacity: 0.7;
-	cursor: pointer;
-}
-
-.background-button:hover,
-.background-button:focus-visible {
-	opacity: 1;
-}
-
-.background-button:focus-visible {
-	outline: 1px solid var(--vscode-focusBorder);
-}
-
-.background-button svg {
-	display: block;
+	top: 7px;
+	right: 7px;
 }
 
 /* Speech bubble */
 
 .bubble-anchor {
 	position: absolute;
+	/* In front of the background button */
+	z-index: 1;
 	top: 0;
 	left: 0;
 	width: 0;
@@ -125,99 +179,250 @@ body {
 	border-width: 1px 0 0 1px;
 }
 
+.bubble-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 4px;
+	margin: 4px 0 2px;
+}
+
 .bubble .button {
-	display: block;
-	margin: 4px auto 2px;
+	padding: 3px 8px;
 	pointer-events: auto;
 }
 
 /* Timer */
 
 .timer {
+	display: grid;
+	gap: 8px;
+	margin-top: 10px;
+}
+
+.timer-head {
 	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.tomato.hop {
+	transform: translateY(-2px);
+}
+
+/* The phase moves below the time in a narrow panel. */
+.timer-text {
+	display: flex;
+	flex: 1;
 	flex-wrap: wrap;
 	align-items: center;
-	justify-content: space-between;
-	gap: 6px;
-	margin-top: 8px;
+	gap: 2px 8px;
 }
 
 .timer-time {
-	margin-right: 6px;
-	font-size: 1.6em;
+	font-size: 1.8em;
+	font-weight: 600;
+	line-height: 1;
 	font-variant-numeric: tabular-nums;
 }
 
 .timer-phase {
+	white-space: nowrap;
 	color: var(--vscode-descriptionForeground);
+}
+
+.countdown {
+	display: flex;
+	gap: 2px;
+	padding: 2px;
+	border: 2px solid var(--vscode-descriptionForeground);
+}
+
+.block {
+	flex: 1;
+	height: 8px;
+}
+
+/* The colours of the tomato and its leaves */
+.block.left {
+	background: #ef5b4c;
+}
+
+.break .block.left {
+	background: #5fae57;
+}
+
+.paused .block.left {
+	opacity: 0.5;
 }
 
 .timer-buttons {
 	display: flex;
 	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.timer-buttons .button {
+	flex: 1;
+	white-space: nowrap;
+}
+
+/* Timer settings */
+
+.timer-settings {
+	display: grid;
+	gap: 6px;
+}
+
+.setting {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px 6px;
+}
+
+.setting label {
+	flex: 1;
+	white-space: nowrap;
+}
+
+.setting-unit {
+	width: 2.2em;
+	white-space: nowrap;
+}
+
+.setting-unit,
+.setting-hint {
+	color: var(--vscode-descriptionForeground);
+}
+
+.setting-hint {
+	margin: 0;
+}
+
+.stepper {
+	display: flex;
 	gap: 4px;
 }
 
-.button {
-	padding: 3px 10px;
-	border: 1px solid var(--vscode-button-border, transparent);
-	border-radius: 4px;
-	background: var(--vscode-button-background);
-	color: var(--vscode-button-foreground);
+.stepper .button {
+	width: 22px;
+	padding: 3px 0;
+}
+
+.stepper input,
+.setting input[type='time'] {
+	box-sizing: border-box;
+	width: 40px;
+	margin: 2px 0;
+	padding: 2px;
+	border: 0;
+	box-shadow: var(--pixel-outline);
+	background: var(--vscode-input-background);
+	color: var(--vscode-input-foreground);
 	font: inherit;
+	text-align: center;
+	appearance: textfield;
+}
+
+.setting input[type='time'] {
+	width: auto;
+	margin: 2px;
+	padding: 2px 6px;
+}
+
+.setting input:disabled {
+	opacity: 0.5;
+}
+
+/* Lets the browser draw the clock icon and its menu in the right colours. */
+.vscode-dark .setting input,
+.vscode-high-contrast:not(.vscode-high-contrast-light) .setting input {
+	color-scheme: dark;
+}
+
+.setting .check {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+/* A pixel art check box */
+.check input {
+	appearance: none;
+	flex: none;
+	width: 12px;
+	height: 12px;
+	margin: 2px;
+	border: 2px solid var(--vscode-input-background);
+	background: var(--vscode-input-background);
+	box-shadow: var(--pixel-outline);
+}
+
+.check input:checked {
+	background: #f7c83f;
+}
+
+.check input:focus-visible {
+	outline: 2px solid var(--vscode-focusBorder);
+	outline-offset: 2px;
+}
+
+.stepper input::-webkit-inner-spin-button {
+	display: none;
+}
+
+.stepper input:focus {
+	outline: 2px solid var(--vscode-focusBorder);
+}
+
+/* Pixel art button: hard edges, a 2px outline without corners, and a lit top. Coloured like the crest of the bird. */
+.button {
+	--face: #f7c83f;
+	--light: #ffe89a;
+	--shade: #cf9526;
+	/* Room for the outline, which is a shadow and takes no space itself */
+	margin: 2px;
+	padding: 5px 10px;
+	border: 0;
+	border-radius: 0;
+	background: var(--face);
+	box-shadow:
+		inset 0 2px var(--light),
+		inset 0 -2px var(--shade),
+		var(--pixel-outline);
+	color: var(--ink);
+	font: inherit;
+	font-weight: 600;
 	cursor: pointer;
 }
 
-.button:hover {
-	background: var(--vscode-button-hoverBackground);
-}
-
+/* Coloured like its feathers */
 .button.secondary {
-	background: var(--vscode-button-secondaryBackground);
-	color: var(--vscode-button-secondaryForeground);
+	--face: #c6ccd6;
+	--light: #eef1f6;
+	--shade: #969eae;
 }
 
-.button.secondary:hover {
-	background: var(--vscode-button-secondaryHoverBackground);
+.button:hover {
+	filter: brightness(1.07);
+}
+
+/* Pressed in: the light and the shade change places. */
+.button:active {
+	--light: #cf9526;
+	--shade: #ffe89a;
+	transform: translateY(2px);
+}
+
+.button.secondary:active {
+	--light: #969eae;
+	--shade: #eef1f6;
 }
 
 .button:focus-visible {
-	outline: 1px solid var(--vscode-focusBorder);
-	outline-offset: 1px;
-}
-
-/* Food and water */
-
-.needs {
-	display: grid;
-	grid-template-columns: auto 1fr;
-	align-items: center;
-	gap: 4px 8px;
-	margin-top: 8px;
-}
-
-.need-track {
-	height: 6px;
-	border: 1px solid var(--vscode-widget-border, var(--vscode-descriptionForeground));
-	background: var(--vscode-editor-background);
-}
-
-.need-level {
-	height: 100%;
-	transition: width 900ms linear;
-}
-
-.need {
-	display: contents;
-}
-
-/* The same colours as the boxes in the room */
-.need-level.food {
-	background: #e77f6c;
-}
-
-.need-level.water {
-	background: #5fb0e0;
+	outline: 2px solid var(--vscode-focusBorder);
+	outline-offset: 3px;
 }
 
 @keyframes bubble-pop {
@@ -237,6 +442,6 @@ body {
 	animation-name: bubble-fade;
 }
 
-.reduce-motion .need-level {
-	transition: none;
+.reduce-motion .tomato.hop {
+	transform: none;
 }

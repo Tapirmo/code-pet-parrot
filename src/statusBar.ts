@@ -24,11 +24,13 @@ export class TimerStatusBar implements vscode.Disposable {
 		this.item.show();
 	}
 
-	update(timer: TimerState): void {
+	/** The reminder also has to reach owners who keep the bird's panel closed. */
+	update(timer: TimerState, offWorkDue: boolean): void {
 		const { text, tooltip, command } = describeTimer(timer);
-		this.item.text = text;
-		this.item.tooltip = tooltip;
-		this.item.command = command;
+		this.item.text = offWorkDue ? `${text} 該下班囉！` : text;
+		this.item.tooltip = offWorkDue ? '顯示鸚鵡' : tooltip;
+		this.item.command = offWorkDue ? 'codePet.showPet' : command;
+		this.item.backgroundColor = offWorkDue ? new vscode.ThemeColor('statusBarItem.warningBackground') : undefined;
 	}
 
 	dispose(): void {

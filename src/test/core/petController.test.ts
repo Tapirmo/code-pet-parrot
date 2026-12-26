@@ -5,7 +5,7 @@ import { PetStorage } from '../../core/storage';
 import { FakeClock, FakeStore, MINUTE, SECOND } from './fakes';
 
 const SETTINGS: CoreSettings = {
-	focusMinutes: 25, shortBreakMinutes: 5, longBreakMinutes: 15, longBreakInterval: 4, idleThresholdMinutes: 5,
+	focusMinutes: 25, shortBreakMinutes: 5, longBreakMinutes: 15, longBreakInterval: 4, idleThresholdMinutes: 5, offWorkTime: null,
 };
 
 suite('PetController', () => {
@@ -51,7 +51,7 @@ suite('PetController', () => {
 		assert.strictEqual(speech(), null);
 		controller.recordDevelopment();
 		assert.strictEqual(speech()?.text, SPEECH.offerStart);
-		assert.strictEqual(speech()?.offerStart, true);
+		assert.strictEqual(speech()?.prompt, 'start');
 		assert.strictEqual(controller.state.timer.status, 'stopped');
 
 		run(2 * MINUTE);
@@ -123,15 +123,19 @@ suite('PetController', () => {
 		assert.strictEqual(controller.state.pet.name, 'idle');
 	});
 
-	test('food and water fall while focusing, and feeding fills the food', () => {
+	test('food and water fall while focusing, and a click on a box fills it', () => {
 		controller.timerAction('start');
 		run(MINUTE + SECOND, true);
 		assert.ok(controller.state.needs.food < 100);
 		assert.ok(controller.state.needs.water < 100);
-		controller.feed();
+		controller.fillBox('food');
 		assert.strictEqual(controller.state.needs.food, 100);
 		assert.ok(controller.state.needs.water < 100);
 		assert.strictEqual(controller.state.pet.name, 'happy');
+		assert.strictEqual(speech()?.text, SPEECH.fed);
+		controller.fillBox('water');
+		assert.strictEqual(controller.state.needs.water, 100);
+		assert.strictEqual(speech()?.text, SPEECH.watered);
 	});
 
 	test('eating and drinking keep the levels up over a long focus', () => {
@@ -147,6 +151,75 @@ suite('PetController', () => {
 		clock.advance(10 * MINUTE);
 		controller.setSettings({ ...SETTINGS, focusMinutes: 30 });
 		assert.strictEqual(controller.state.timer.remainingMs, 20 * MINUTE);
+	});
+
+	suite('off-work reminder', () => {
+		/** Local time, like the setting. */
+		const setLocalTime = (hours: number, minutes = 0) => {
+			clock.time = new Date(2026, 0, 5, hours, minutes).getTime();
+			controller.setSettings({ ...SETTINGS, offWorkTime: '18:00' });
+		};
+
+		test('comes on time, waits for an answer and returns the next day', () => {
+			setLocalTime(17);
+			run(59 * MINUTE, true);
+			assert.strictEqual(controller.isOffWorkDue, false);
+			run(MINUTE + SECOND, true);
+			assert.strictEqual(controller.isOffWorkDue, true);
+			assert.strictEqual(speech()?.prompt, 'offWork');
+			assert.strictEqual(controller.state.pet.name, 'reminding');
+			run(30 * MINUTE, true);
+			assert.strictEqual(speech()?.prompt, 'offWork');
+
+			controller.offWorkAction('done');
+			assert.strictEqual(controller.isOffWorkDue, false);
+			assert.strictEqual(controller.state.pet.name, 'happy');
+			run(23 * 60 * MINUTE);
+			assert.strictEqual(controller.isOffWorkDue, false);
+			run(31 * MINUTE);
+			assert.strictEqual(controller.isOffWorkDue, true);
+		});
+
+		test('snoozing brings it back after ten minutes', () => {
+			setLocalTime(17, 59);
+			run(2 * MINUTE, true);
+			controller.offWorkAction('snooze');
+			run(9 * MINUTE, true);
+			assert.strictEqual(controller.isOffWorkDue, false);
+			run(2 * MINUTE, true);
+			assert.strictEqual(controller.isOffWorkDue, true);
+		});
+
+		test('says nothing when the time has already passed, or the computer slept through it', () => {
+			setLocalTime(20);
+			run(MINUTE);
+			assert.strictEqual(controller.isOffWorkDue, false);
+
+			setLocalTime(17);
+			clock.advance(16 * 60 * MINUTE);
+			controller.refresh();
+			assert.strictEqual(controller.isOffWorkDue, false);
+		});
+
+		test('other settings leave it alone, turning it off removes it', () => {
+			setLocalTime(17, 59);
+			run(2 * MINUTE);
+			controller.setSettings({ ...SETTINGS, offWorkTime: '18:00', focusMinutes: 30 });
+			assert.strictEqual(controller.isOffWorkDue, true);
+			controller.setSettings(SETTINGS);
+			assert.strictEqual(controller.isOffWorkDue, false);
+			assert.strictEqual(speech(), null);
+		});
+
+		test('hides a start button only until it is answered', () => {
+			setLocalTime(17, 59);
+			controller.timerAction('start');
+			controller.setSettings({ ...SETTINGS, offWorkTime: '18:00', focusMinutes: 1, shortBreakMinutes: 1 });
+			run(3 * MINUTE, true);
+			assert.strictEqual(speech()?.prompt, 'offWork');
+			controller.offWorkAction('done');
+			assert.strictEqual(speech()?.text, SPEECH.breakCompleted);
+		});
 	});
 
 	test('fast time turns minutes into seconds', () => {

@@ -2,7 +2,7 @@
 
 > 給 Claude Code 的說明：這份文件是本專案的需求規格。請依照「開發里程碑」的順序實作，一次只做一個里程碑。每完成一個里程碑，先執行 build 和 lint 確認沒有錯誤，再停下來向我回報，等我確認後才進行下一個。要新增 npm 套件前先問我。
 
-## 0. 目前進度與待辦（更新於 2026-12-19）
+## 0. 目前進度與待辦（更新於 2026-12-26）
 
 > 接手時先讀這一節。每完成一個里程碑就更新這裡。
 
@@ -20,19 +20,25 @@
 - `src/core/` 不依賴 `vscode`，時鐘可注入，並附單元測試。`petController` 負責串接 `pomodoroTimer`、`petStateMachine`、`activityTracker`、`petNeeds`、`storage`。
 - 重開 VS Code 後恢復番茄鐘；電腦睡眠或關閉期間結束的階段會自動補算。
 - 狀態由 extension 決定，`webview-ui/pixel/behavior.ts` 只決定動作細節。`idle` 期間仍會隨機短暫理毛與飛行。
-- 狀態列、第 6 節的指令、計時按鈕、飼料與水的量條、開始番茄鐘的詢問泡泡，以及番茄鐘、閒置、減少動畫的設定。
+- 狀態列、第 6 節的指令、計時按鈕、開始番茄鐘的詢問泡泡，以及番茄鐘、閒置、減少動畫的設定。
 - 規格沒寫明、實作時的決定：
   - 專注結束後自動開始休息；按「跳過休息」會直接開始下一個專注。
   - 修改時間長度會立刻套用到進行中的階段；若已超過新的長度，該階段立刻結束。
   - 「重置」會一併清除長休息的累計次數。
+- 驗收後的調整（2026-12-26）：
+  - 切換背景的按鈕、番茄與齒輪圖示改為彩色像素風，圖案在 `webview-ui/pixel/icons.ts`。
+  - 畫面不再顯示飼料與水的量條，改為番茄鐘的倒數方塊。飼料與水的數值仍在 `petNeeds` 內部計算，用來決定鸚鵡何時吃喝。
+  - 番茄鐘旁的齒輪可直接設定專注、短休息、長休息與長休息間隔，按「儲存」才寫入 VS Code 設定。
+  - 提前完成 M3 的下班提醒（`src/core/offWorkReminder.ts`），同一張表單可開關與設定時間。提醒時狀態列也會變色；VS Code 開啟時若已過下班時間，當天不提醒；4 小時沒有回應就自動收起。
+  - 點擊飼料盒或水盒會補滿飼料或水（飼料盒效果同「餵鸚鵡」指令）；飼料堆與水面的高度反映數值。
 
 ### 下一步：M3 健康提醒（等 M2 驗收後開始）
 
-- [ ] 內容見第 4.3 節與第 9 節。
+- [ ] 內容見第 4.3 節與第 9 節（下班提醒已完成）。
 
 ### 之後
 
-- [ ] M4 今日小結與發佈準備：內容見第 4.5 節與第 9 節。README 目前仍是範本，需要重寫。
+- [ ] M4 今日小結與發佈準備：內容見第 4.5 節與第 9 節。README 與 MIT 授權已完成（圖片在 `docs/images/`）。
 
 ### 其他待辦
 
@@ -74,6 +80,7 @@ src/
     pomodoroTimer.ts      # 番茄鐘狀態機
     reminderScheduler.ts  # 喝水、上廁所、伸展、下班提醒
     activityTracker.ts    # 偵測使用者是否在寫 code
+    offWorkReminder.ts    # 下班提醒
     petStateMachine.ts    # 決定鸚鵡目前的行為
     petNeeds.ts           # 飼料與水的增減
     petController.ts      # 串接以上模組，不依賴 vscode
@@ -90,17 +97,20 @@ webview-ui/
   index.tsx
   App.tsx
   components/
+    BoxButton.tsx         # 點擊飼料盒、水盒
     BackgroundButton.tsx  # 切換背景的圖示按鈕
     PetRoom.tsx           # 畫布、動畫播放與點擊
     SpeechBubble.tsx
     TimerDisplay.tsx
-    NeedsBar.tsx          # 飼料與水的量條
+    TimerSettings.tsx     # 番茄鐘時間的設定表單
+    PixelIcon.tsx         # 顯示像素圖示
   pixel/
     parts.ts              # 調色盤與像素零件
     poses.ts              # 用零件組合出的姿勢
     behavior.ts           # 隨機動作（理毛、咬腳、攀爬、飛行等）
     room.ts               # 棲木、梯子、飼料盒、水盒
     scenery.ts            # 背景：家、森林
+    icons.ts              # 番茄、齒輪、背景按鈕的圖示
   styles/
     animations.css
 ```
@@ -175,10 +185,10 @@ webview-ui/
 - 同一時間最多顯示一個提醒，其他排隊。
 - 提醒文字放在一個集中的檔案裡，每種提醒準備 3 到 5 句隨機挑選，方便之後擴充與多語系。
 
-### 4.4 鸚鵡的需求值（NeedsBar）
+### 4.4 鸚鵡的需求值（petNeeds）
 
-- 鸚鵡有「飼料」和「水」兩個量條（0 到 100）。
-- 專注中隨時間慢慢下降，鸚鵡吃飼料、喝水時回升，是畫面上的裝飾與回饋，不會讓鸚鵡死掉或生病。
+- 鸚鵡有「飼料」和「水」兩個數值（0 到 100），目前不顯示在畫面上。
+- 專注中隨時間慢慢下降，鸚鵡吃飼料、喝水時回升，用來決定鸚鵡先吃還是先喝，不會讓鸚鵡死掉或生病。
 - 主人完成「喝水」提醒時，鸚鵡的水也一起補滿，強化「一起喝水」的感覺。
 
 ### 4.5 今日小結（第四個里程碑）
@@ -228,12 +238,15 @@ webview-ui/
 type ToWebview =
   | { type: 'state'; pet: PetState; timer: TimerState; needs: Needs; speech: Speech | null }
   | { type: 'reminder'; id: string; kind: ReminderKind; text: string }
-  | { type: 'settings'; reduceMotion: boolean; background: Background };
+  | { type: 'settings'; pomodoro: PomodoroSettings; offWork: OffWorkSettings; reduceMotion: boolean; background: Background };
 
 // webview → extension
 type FromWebview =
   | { type: 'ready' }
   | { type: 'nextBackground' }
+  | { type: 'saveSettings'; settings: EditableSettings }
+  | { type: 'offWorkAction'; action: 'done' | 'snooze' }
+  | { type: 'fillBox'; box: 'food' | 'water' }
   | { type: 'reminderAction'; id: string; action: 'done' | 'snooze' }
   | { type: 'timerAction'; action: 'start' | 'pause' | 'reset' | 'skipBreak' }
   | { type: 'petClicked' };
@@ -267,7 +280,7 @@ type FromWebview =
 - 完成 `pomodoroTimer`、`petStateMachine`、`activityTracker`。
 - 完成 `eating`、`drinking`、`flying`、`preening`、`happy`、`sleeping` 動畫。
 - 狀態列計時顯示、指令、webview 上的開始、暫停、重置按鈕。
-- 需求值量條。
+- 需求值（量條已於驗收後移除）。
 
 **驗收**：開始番茄鐘後鸚鵡會隨機吃飼料、喝水；專注結束會開心飛一圈；閒置 5 分鐘會睡覺。為了方便測試，提供一個只在開發模式出現的指令，把所有時間縮短成秒。
 

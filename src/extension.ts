@@ -16,7 +16,7 @@ export function activate(context: vscode.ExtensionContext): void {
 		storage: new PetStorage(context.globalState),
 		settings: readCoreSettings(),
 		onChange: () => {
-			statusBar.update(controller.state.timer);
+			statusBar.update(controller.state.timer, controller.isOffWorkDue);
 			provider.sendState();
 
 			clearTimeout(refreshTimer);
@@ -60,7 +60,7 @@ export function activate(context: vscode.ExtensionContext): void {
 		vscode.commands.registerCommand('codePet.resetPomodoro', () => controller.timerAction('reset')),
 		vscode.commands.registerCommand('codePet.skipBreak', () => controller.timerAction('skipBreak')),
 		vscode.commands.registerCommand('codePet.showPet', () => vscode.commands.executeCommand(`${PetViewProvider.viewId}.focus`)),
-		vscode.commands.registerCommand('codePet.feedPet', () => controller.feed()),
+		vscode.commands.registerCommand('codePet.feedPet', () => controller.fillBox('food')),
 	);
 
 	if (context.extensionMode === vscode.ExtensionMode.Development) {

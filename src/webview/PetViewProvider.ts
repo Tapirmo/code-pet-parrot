@@ -1,7 +1,7 @@
 import { randomBytes } from 'crypto';
 import * as vscode from 'vscode';
 import type { PetController } from '../core/petController';
-import { readViewSettings, selectNextBackground } from '../settings';
+import { readViewSettings, saveSettings, selectNextBackground } from '../settings';
 import type { FromWebview, ToWebview } from '../shared/messages';
 
 export class PetViewProvider implements vscode.WebviewViewProvider {
@@ -12,7 +12,7 @@ export class PetViewProvider implements vscode.WebviewViewProvider {
 
 	constructor(
 		private readonly extensionUri: vscode.Uri,
-		private readonly controller: Pick<PetController, 'state' | 'timerAction' | 'petClicked'>,
+		private readonly controller: Pick<PetController, 'state' | 'timerAction' | 'offWorkAction' | 'petClicked' | 'fillBox'>,
 	) {}
 
 	resolveWebviewView(view: vscode.WebviewView): void {
@@ -29,6 +29,9 @@ export class PetViewProvider implements vscode.WebviewViewProvider {
 					this.sendSettings();
 					return this.sendState();
 				case 'nextBackground': return selectNextBackground();
+				case 'saveSettings': return saveSettings(message.settings);
+				case 'offWorkAction': return this.controller.offWorkAction(message.action);
+				case 'fillBox': return this.controller.fillBox(message.box);
 				case 'timerAction': return this.controller.timerAction(message.action);
 				case 'petClicked': return this.controller.petClicked();
 			}

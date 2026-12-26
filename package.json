@@ -3,6 +3,7 @@
   "displayName": "Parrot with your code",
   "description": "A smart parrot watch your code",
   "version": "0.0.1",
+  "license": "MIT",
   "engines": {
     "vscode": "^1.150.0"
   },
@@ -60,6 +61,18 @@
           "minimum": 1,
           "maximum": 1440,
           "description": "超過幾分鐘沒有任何活動就視為閒置，鸚鵡會去睡覺。"
+        },
+        "codePet.reminders.endOfDay.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "下班時間到的時候，鸚鵡會提醒你下班。"
+        },
+        "codePet.reminders.endOfDay.time": {
+          "type": "string",
+          "default": "18:00",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+          "patternErrorMessage": "請用 24 小時制的 HH:mm，例如 18:00。",
+          "description": "下班時間，24 小時制，例如 18:00。"
         },
         "codePet.background": {
           "type": "string",

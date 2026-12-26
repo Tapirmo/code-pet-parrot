@@ -2,7 +2,7 @@ import type { Needs, PetState, PetStateName } from '../shared/messages';
 import type { Clock } from './clock';
 
 /** How long the bird stays in a state, in milliseconds. The others last until something changes. */
-const DURATION_MS = { happy: 2500, flying: 9000, eating: 10_000, drinking: 10_000, preening: 8000 };
+const DURATION_MS = { happy: 2500, flying: 9000, eating: 10_000, drinking: 10_000, preening: 8000, reminding: 12_000 };
 type TimedState = keyof typeof DURATION_MS;
 
 /** Minutes between two everyday behaviours. */
@@ -54,6 +54,12 @@ export class PetStateMachine {
 	celebrate(): void {
 		this.enter('happy');
 		this.flightPending = true;
+	}
+
+	/** Gets the owner's attention. More important than anything else. */
+	remind(): void {
+		this.flightPending = false;
+		this.enter('reminding');
 	}
 
 	/** A short moment of joy. A celebration that is already going on is left alone. */
