@@ -28,10 +28,10 @@
 
 **需要先準備**：[VS Code](https://code.visualstudio.com/) 1.150 以上、[Node.js](https://nodejs.org/) 20 以上、Git。
 
-1. 下載專案並安裝相依套件（把 `<你的帳號>` 換成這個 repository 的擁有者）：
+1. 下載專案並安裝相依套件：
 
    ```bash
-   git clone https://github.com/<你的帳號>/code-pet-parrot.git
+   git clone https://github.com/Tapirmo/code-pet-parrot.git
    cd code-pet-parrot
    npm ci
    ```
